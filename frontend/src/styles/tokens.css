@@ -1,0 +1,57 @@
+:root {
+  /* Core palette */
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --ink: #141413;
+  --ink-muted: #57554e;
+  --border: #d8d5cd;
+  --border-strong: #b9b5aa;
+  --accent: #d14424;
+
+  /* Status colors — reserved exclusively for status indicators */
+  --status-ok: #1f6f43;
+  --status-ok-bg: #eef6f1;
+  --status-ok-border: #a7cfba;
+
+  --status-pending: #9a6700;
+  --status-pending-bg: #fbf6e8;
+  --status-pending-border: #e0c784;
+
+  --status-error: #b9381c;
+  --status-error-bg: #fdf1ee;
+  --status-error-border: #e5b3a6;
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometry */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--font-mono);
+  font-style: normal;
+}
