@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import logging
 from uuid import UUID
 
-from fastapi import Header
+from fastapi import Depends, Header
 import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import (
@@ -12,8 +12,10 @@ from jwt.exceptions import (
     PyJWKClientConnectionError,
     PyJWKClientError,
 )
+import psycopg
 
 from app.config import get_settings
+from app.db import get_connection
 from app.errors import AppError
 
 logger = logging.getLogger("campus_desk.auth")
@@ -115,3 +117,55 @@ async def get_current_user(
 ) -> AuthenticatedUser:
     token = _extract_bearer_token(authorization)
     return await verify_access_token(token)
+
+
+def require_admin(
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> AuthenticatedUser:
+    """Verify admin role directly from the database, never from token metadata."""
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT role FROM public.profiles WHERE id = %s",
+                    (user.id,),
+                )
+                row = cur.fetchone()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to check admin role")
+        raise AppError(503, "database_unavailable", "Unable to verify access right now.")
+
+    if row is None or row[0] != "admin":
+        raise AppError(403, "forbidden", "Admin access is required.")
+
+    return user
+
+
+def require_complete_profile(
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> AuthenticatedUser:
+    """Require a saved student profile with all required fields populated."""
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT name, roll_no, department, year, phone
+                    FROM public.profiles
+                    WHERE id = %s
+                    """,
+                    (user.id,),
+                )
+                row = cur.fetchone()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to verify profile completeness")
+        raise AppError(503, "database_unavailable", "Unable to verify profile right now.")
+
+    if row is None or any(field in (None, "") for field in row):
+        raise AppError(
+            403,
+            "profile_incomplete",
+            "Complete your student profile before accessing workshops.",
+        )
+
+    return user
