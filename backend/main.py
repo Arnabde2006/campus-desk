@@ -1,0 +1,46 @@
+import logging
+
+from fastapi import FastAPI
+import psycopg
+
+from app.config import get_settings
+from app.db import check_database
+from app.errors import AppError, register_error_handlers
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("campus_desk")
+
+# Fail fast and clearly at startup if required environment variables are missing.
+get_settings()
+
+app = FastAPI(
+    title="Campus Desk API",
+    redirect_slashes=False,
+)
+
+register_error_handlers(app)
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    try:
+        ok = check_database()
+    except (psycopg.Error, OSError):
+        logger.exception("Database health check failed")
+        raise AppError(
+            status_code=503,
+            code="database_unavailable",
+            message="Database connection check failed.",
+        )
+
+    if not ok:
+        raise AppError(
+            status_code=503,
+            code="database_unavailable",
+            message="Database did not return the expected health response.",
+        )
+
+    return {
+        "status": "ok",
+        "database": "connected",
+    }
