@@ -40,6 +40,68 @@ logger = logging.getLogger("campus_desk.booking")
 router = APIRouter(prefix="/api", tags=["bookings"])
 
 
+def promote_waitlist(cur: psycopg.Cursor, workshop_id: UUID) -> int:
+    """Promote oldest waitlisted bookings into open seats for an auto workshop.
+
+    Caller MUST already hold the workshop row lock (SELECT ... FOR UPDATE) in
+    the active transaction. Does not commit.
+    """
+    cur.execute(
+        """
+        SELECT seats_total, seats_taken, approval_mode, now() >= starts_at
+        FROM public.workshops
+        WHERE id = %s
+        """,
+        (workshop_id,),
+    )
+    workshop = cur.fetchone()
+    if workshop is None:
+        return 0
+
+    seats_total, seats_taken, approval_mode, has_started = workshop
+    if approval_mode != "auto" or has_started:
+        return 0
+
+    free_seats = seats_total - seats_taken
+    if free_seats <= 0:
+        return 0
+
+    cur.execute(
+        """
+        SELECT id
+        FROM public.bookings
+        WHERE workshop_id = %s
+          AND status = 'waitlisted'
+        ORDER BY created_at ASC, id ASC
+        LIMIT %s
+        FOR UPDATE
+        """,
+        (workshop_id, free_seats),
+    )
+    rows = cur.fetchall()
+    if not rows:
+        return 0
+
+    promoted_ids = [row[0] for row in rows]
+    cur.execute(
+        """
+        UPDATE public.bookings
+        SET status = 'confirmed'
+        WHERE id = ANY(%s)
+        """,
+        (promoted_ids,),
+    )
+    cur.execute(
+        """
+        UPDATE public.workshops
+        SET seats_taken = seats_taken + %s
+        WHERE id = %s
+        """,
+        (len(promoted_ids), workshop_id),
+    )
+    return len(promoted_ids)
+
+
 def book_seat(workshop_id: UUID, student_id: UUID) -> dict[str, object]:
     """Reserve a seat (or request/join waitlist) for a student in a workshop.
 
