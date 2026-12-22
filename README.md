@@ -1,14 +1,14 @@
 # Campus Desk
 
-Foundation repository for Campus Desk, a college workshop seat booking and event submissions web app.
+Web app for college workshop seat booking and event submissions.
 
-Current scope covers project setup and the PostgreSQL database schema only. Login, booking, submission, and admin features are not implemented yet.
+Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profile creation/editing, and the public `/privacy` page. Workshops, events, and admin features are not implemented yet.
 
 ## Stack
 
-- `frontend/`: React + Vite (JavaScript / JSX)
-- `backend/`: FastAPI (Python 3.13) with `psycopg` v3 (plain parameterised SQL, no ORM)
-- Database: Supabase PostgreSQL (`supabase/schema.sql`)
+- `frontend/`: React + Vite (JavaScript / JSX), `react-router-dom`, `@supabase/supabase-js`
+- `backend/`: FastAPI (Python 3.13), `psycopg` v3 (plain parameterised SQL, no ORM), `PyJWT[crypto]` (asymmetric JWKS verification)
+- Database & Auth: Supabase PostgreSQL (`supabase/schema.sql`) and Supabase Auth (Google OAuth, asymmetric JWT signing keys)
 - Hosting: Single Vercel project using Vercel Services (`vercel.json`)
 
 ## Structure
@@ -17,18 +17,34 @@ Current scope covers project setup and the PostgreSQL database schema only. Logi
 campus-desk/
 ├── frontend/
 │   ├── src/
+│   │   ├── components/
+│   │   │   ├── Layout.css
+│   │   │   └── Layout.jsx
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx
+│   │   ├── lib/
+│   │   │   ├── api.js
+│   │   │   ├── supabase.js
+│   │   │   └── validation.js
+│   │   ├── pages/
+│   │   │   ├── AuthCallbackPage.jsx
+│   │   │   ├── HomePage.jsx
+│   │   │   ├── NotFoundPage.jsx
+│   │   │   ├── PrivacyPage.jsx
+│   │   │   └── ProfilePage.jsx
 │   │   ├── styles/tokens.css
 │   │   ├── App.jsx
-│   │   ├── App.css
 │   │   └── main.jsx
 │   ├── index.html
 │   ├── vite.config.js
 │   └── package.json
 ├── backend/
 │   ├── app/
+│   │   ├── auth.py
 │   │   ├── config.py
 │   │   ├── db.py
-│   │   └── errors.py
+│   │   ├── errors.py
+│   │   └── profiles.py
 │   ├── main.py
 │   └── requirements.txt
 ├── supabase/
@@ -43,30 +59,37 @@ campus-desk/
 - Windows with PowerShell
 - Python 3.13 (or 3.11+)
 - Node.js and npm
-- A Supabase project
+- A Supabase project using asymmetric JWT signing keys (ES256/RS256)
+- A Google Cloud OAuth 2.0 client configured in Supabase Auth
 
-## 1. Set Up the Database
+## 1. Set Up Supabase Database & Google Auth
 
-1. Open your Supabase project dashboard and go to **SQL Editor**.
-2. Paste and run the contents of `supabase/schema.sql`.
-3. Confirm all seven tables exist under **Table Editor**: `profiles`, `workshops`, `bookings`, `events`, `applications`, `submissions`, and `scores`.
-4. Confirm Row Level Security (RLS) is enabled on every table with no public policies.
+1. Open your Supabase project dashboard and run `supabase/schema.sql` in **SQL Editor**.
+2. Confirm all seven tables exist with Row Level Security enabled and no public policies.
+3. Go to **Authentication -> Sign In / Providers -> Google**, enable Google, and paste your Google OAuth Client ID and Client Secret.
+4. Go to **Authentication -> URL Configuration** and add your **Redirect URLs**:
+   - Local development: `http://localhost:5173/auth/callback`
+   - Production: `https://<your-vercel-domain>/auth/callback`
+5. Set **Site URL** to your production domain (or `http://localhost:5173` during local-only testing).
 
 ## 2. Configure Environment Variables
 
-Copy `.env.example` to `.env` in the repository root and set `DATABASE_URL`:
+Copy `.env.example` to `.env` in the repository root:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Use Supabase's **Transaction Pooler** connection string (port `6543`, from **Connect** in the Supabase dashboard). Prepared statements are disabled in `backend/app/db.py` (`prepare_threshold=None`) so it works safely with the transaction pooler in serverless environments.
+Fill in all four active variables:
 
-Do not commit `.env`. Never place `SUPABASE_SECRET_KEY` in frontend code or in any `VITE_` variable.
+- `DATABASE_URL`: Supabase **Transaction Pooler** connection string (port `6543`). Prepared statements are disabled in `backend/app/db.py` (`prepare_threshold=None`) for serverless safety.
+- `SUPABASE_URL`: Your Supabase project URL (`https://<project-ref>.supabase.co`), used by the backend to fetch and cache JWKS from `/auth/v1/.well-known/jwks.json`.
+- `VITE_SUPABASE_URL`: Same Supabase project URL, read by Vite via `envDir: '..'`.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: Your Supabase publishable (`anon`) key.
+
+Do not commit `.env`. Never put `SUPABASE_SECRET_KEY` or `DATABASE_URL` in frontend code or any `VITE_` variable.
 
 ## 3. Run the Backend (PowerShell)
-
-Open a PowerShell terminal in the repository root:
 
 ```powershell
 cd backend
@@ -83,24 +106,18 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\venv\Scripts\Activate.ps1
 ```
 
-Check the endpoint:
+Key endpoints:
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/health
-```
+- `GET /api/health` — checks PostgreSQL connectivity (`200` connected, `503` unavailable).
+- `GET /api/me` — protected; returns `{ "profile_complete": bool, "email": "...", "profile": ... }`.
+- `POST /api/me` — protected; creates the student profile (`id` and `email` taken only from the verified JWT; `role` is never accepted from the client).
+- `PATCH /api/me` — protected; updates `name`, `roll_no`, `department`, `year`, or `phone`.
 
-Expected response when the database is reachable:
-
-```json
-{
-  "status": "ok",
-  "database": "connected"
-}
-```
+Missing, invalid, expired, or unsupported-algorithm (including `HS256`) tokens return `401`. A duplicate `roll_no` returns `409` with `error.code: "duplicate_roll_no"`.
 
 ## 4. Run the Frontend (PowerShell)
 
-Open a second PowerShell terminal in the repository root:
+In a second PowerShell terminal from the repository root:
 
 ```powershell
 cd frontend
@@ -108,9 +125,16 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Vite dev server proxies `/api` requests to `http://127.0.0.1:8000`.
+Open `http://localhost:5173`. Vite reads the root `.env` (`envDir: '..'`) and proxies `/api` requests to `http://127.0.0.1:8000`.
 
-To verify the production build:
+Routes:
+
+- `/` — public home page (redirects to `/profile` when signed in with an incomplete profile).
+- `/profile` — complete or edit student profile (requires sign-in).
+- `/privacy` — public privacy notice linked in the footer.
+- `/auth/callback` — handles Google OAuth PKCE redirect.
+
+Production build check:
 
 ```powershell
 cd frontend
@@ -119,27 +143,33 @@ npm run build
 
 ## 5. Deploy to Vercel
 
-1. Import the GitHub repository into Vercel as a single project (leave the Root Directory as the repository root so Vercel reads `vercel.json`).
-2. Add `DATABASE_URL` in **Project Settings -> Environment Variables** using the Supabase Transaction Pooler URI (port `6543`).
-3. Deploy. Vercel Services routes `/api/*` to `backend/main.py` (`main:app`) and all other paths to the `frontend/` Vite app.
+1. Import this repository into Vercel as a single project (keep Root Directory as the repository root so `vercel.json` is used).
+2. Add `DATABASE_URL`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in **Project Settings -> Environment Variables**.
+3. Deploy and add `https://<your-vercel-domain>/auth/callback` to Supabase **Redirect URLs**.
+4. Hard-refresh `/privacy`, `/profile`, and `/auth/callback` on the deployed site to confirm none return `404`.
 
 ## Error Format
 
-All API errors use a single JSON envelope without stack traces or internal details:
+All API errors use one JSON shape with no stack traces or internal details:
 
 ```json
 {
   "error": {
-    "code": "database_unavailable",
-    "message": "Database connection check failed."
+    "code": "duplicate_roll_no",
+    "message": "A student profile with that roll number already exists."
   }
 }
 ```
 
-## Quick Verification Checklist
+## Verification Checklist
 
-- Running `uvicorn main:app` without `DATABASE_URL` set fails immediately with a message naming `DATABASE_URL`.
-- `GET http://127.0.0.1:8000/api/health` returns HTTP `200` with `database: "connected"` when `DATABASE_URL` points to Supabase.
-- `GET http://127.0.0.1:8000/api/health` returns HTTP `503` with `error.code: "database_unavailable"` when the database cannot be reached.
-- `GET http://127.0.0.1:8000/api/does-not-exist` returns HTTP `404` in the shared JSON error format.
-- The frontend shows loading (amber), healthy (green), and error (red-orange) states when you load the page with the backend running or stopped.
+- `GET /api/health` returns `200` with `database: "connected"`.
+- `GET /api/me` without a token, with a malformed token, or with an `HS256` token returns `401`.
+- Starting FastAPI without `DATABASE_URL` or `SUPABASE_URL` fails immediately naming the missing variable.
+- `/` and `/privacy` load without signing in; `/privacy` is linked in the footer on every page.
+- Google login redirects to `/auth/callback`, persists across refreshes, and sends first-time users to `/profile`.
+- Visiting `/` while signed in with an incomplete profile redirects to `/profile` until saved; `/privacy` and Log out remain accessible.
+- Submitting `POST /api/me` or `PATCH /api/me` with a `roll_no` already used by another account returns `409` (`duplicate_roll_no`) and displays the error inline on the Roll number field.
+- Sending `role`, `id`, or `email` in `POST /api/me` or `PATCH /api/me` returns `422`.
+- After signing in and saving the profile, refreshing the browser keeps you signed in and shows your details on `/` and `/profile`.
+- Log out clears the session and returns the signed-out home state.
