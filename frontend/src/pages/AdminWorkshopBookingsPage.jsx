@@ -21,6 +21,7 @@ export default function AdminWorkshopBookingsPage() {
   const [error, setError] = useState(null);
 
   const [actingId, setActingId] = useState(null);
+  const [confirmRejectId, setConfirmRejectId] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
 
   const load = useCallback(
@@ -60,24 +61,27 @@ export default function AdminWorkshopBookingsPage() {
     try {
       if (action === 'approve') {
         await approveAdminBooking(accessToken, bookingId);
+        setActionNotice({ tone: 'ok', message: 'Booking approved.' });
       } else {
-        await rejectAdminBooking(accessToken, bookingId);
+        const result = await rejectAdminBooking(accessToken, bookingId);
+        setConfirmRejectId(null);
+        const promoted = Number(result?.promoted || 0);
+        setActionNotice({
+          tone: 'ok',
+          message:
+            promoted > 0
+              ? `Booking rejected. Promoted ${promoted} student(s) from the waitlist.`
+              : 'Booking rejected.',
+        });
       }
       await load();
     } catch (err) {
-      if (err?.status === 501 || err?.code === 'not_implemented') {
-        setActionNotice({
-          tone: 'pending',
-          message:
-            err.message ||
-            'Booking approval and rejection are not implemented yet (HTTP 501).',
-        });
-      } else {
-        setActionNotice({
-          tone: 'error',
-          message: err?.message || 'Could not update booking.',
-        });
-      }
+      setConfirmRejectId(null);
+      setActionNotice({
+        tone: 'error',
+        message: err?.message || 'Could not update booking.',
+      });
+      await load();
     } finally {
       setActingId(null);
     }
@@ -202,28 +206,58 @@ export default function AdminWorkshopBookingsPage() {
                   </td>
                   <td className="mono">{formatIstDateTime(booking.created_at)}</td>
                   <td>
-                    <div className="btn-row">
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={actingId === booking.id}
-                        onClick={() =>
-                          handleBookingAction(booking.id, 'approve')
-                        }
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={actingId === booking.id}
-                        onClick={() =>
-                          handleBookingAction(booking.id, 'reject')
-                        }
-                      >
-                        Reject
-                      </button>
-                    </div>
+                    {confirmRejectId === booking.id ? (
+                      <div className="btn-row" role="group" aria-label="Confirm rejection">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          disabled={actingId === booking.id}
+                          onClick={() =>
+                            handleBookingAction(booking.id, 'reject')
+                          }
+                        >
+                          {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={actingId === booking.id}
+                          onClick={() => setConfirmRejectId(null)}
+                        >
+                          Keep
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="btn-row">
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={
+                            actingId === booking.id ||
+                            !['pending', 'waitlisted'].includes(booking.status)
+                          }
+                          onClick={() =>
+                            handleBookingAction(booking.id, 'approve')
+                          }
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={
+                            actingId === booking.id ||
+                            !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
+                          }
+                          onClick={() => {
+                            setActionNotice(null);
+                            setConfirmRejectId(booking.id);
+                          }}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

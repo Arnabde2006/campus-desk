@@ -67,6 +67,7 @@ export default function WorkshopDetailPage() {
   const [error, setError] = useState(null);
 
   const [acting, setActing] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [actionNotice, setActionNotice] = useState(null);
 
   const load = useCallback(
@@ -97,30 +98,41 @@ export default function WorkshopDetailPage() {
 
   async function handleAction(actionType) {
     if (!workshop || !actionType) return;
+    if (actionType === 'cancel' && !confirmingCancel) {
+      setActionNotice(null);
+      setConfirmingCancel(true);
+      return;
+    }
+
     setActing(true);
     setActionNotice(null);
 
     try {
+      let result = null;
       if (actionType === 'book') {
-        await bookWorkshopSeat(accessToken, workshop.id);
+        result = await bookWorkshopSeat(accessToken, workshop.id);
+        const statusMsg =
+          result?.status === 'confirmed'
+            ? 'Seat confirmed.'
+            : result?.status === 'waitlisted'
+              ? 'Added to the waitlist.'
+              : result?.status === 'pending'
+                ? 'Request submitted for admin approval.'
+                : 'Booking updated.';
+        setActionNotice({ tone: 'ok', message: statusMsg });
       } else {
         await cancelWorkshopBooking(accessToken, workshop.id);
+        setConfirmingCancel(false);
+        setActionNotice({ tone: 'ok', message: 'Booking cancelled.' });
       }
       await load();
     } catch (err) {
-      if (err?.status === 501 || err?.code === 'not_implemented') {
-        setActionNotice({
-          tone: 'pending',
-          message:
-            err.message ||
-            'Booking actions are not implemented yet (HTTP 501).',
-        });
-      } else {
-        setActionNotice({
-          tone: 'error',
-          message: err?.message || 'Could not complete that action.',
-        });
-      }
+      setConfirmingCancel(false);
+      setActionNotice({
+        tone: 'error',
+        message: err?.message || 'Could not complete that action.',
+      });
+      await load();
     } finally {
       setActing(false);
     }
@@ -261,14 +273,42 @@ export default function WorkshopDetailPage() {
           </div>
 
           <div className="card-footer">
-            <button
-              type="button"
-              className={`btn${action.primary ? ' btn-primary' : ''}`}
-              disabled={action.disabled || acting}
-              onClick={() => handleAction(action.action)}
-            >
-              {acting ? 'Working...' : action.label}
-            </button>
+            {confirmingCancel ? (
+              <div className="btn-row" role="group" aria-label="Confirm cancellation">
+                <span style={{ fontSize: '13px', color: 'var(--ink)' }}>
+                  {workshop.my_booking?.status === 'confirmed'
+                    ? 'Cancel your confirmed seat?'
+                    : workshop.my_booking?.status === 'waitlisted'
+                      ? 'Leave the waitlist?'
+                      : 'Cancel this request?'}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={acting}
+                  onClick={() => handleAction('cancel')}
+                >
+                  {acting ? 'Cancelling...' : 'Confirm cancel'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={acting}
+                  onClick={() => setConfirmingCancel(false)}
+                >
+                  Keep booking
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={`btn${action.primary ? ' btn-primary' : ''}`}
+                disabled={action.disabled || acting}
+                onClick={() => handleAction(action.action)}
+              >
+                {acting ? 'Working...' : action.label}
+              </button>
+            )}
           </div>
         </article>
       </div>
