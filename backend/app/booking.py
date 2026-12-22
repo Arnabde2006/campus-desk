@@ -428,11 +428,89 @@ def reject_booking(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
       promote the next 'waitlisted' student ordered by created_at ASC (in 'auto' mode).
     - Do not change an 'attended' booking.
     """
-    raise AppError(
-        status_code=501,
-        code="not_implemented",
-        message="Booking rejection is not implemented yet.",
-    )
+    del admin_id
+    promoted = 0
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # 1. Read workshop_id without a lock first.
+                cur.execute(
+                    """
+                    SELECT workshop_id
+                    FROM public.bookings
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+                lookup = cur.fetchone()
+                if lookup is None:
+                    raise AppError(404, "booking_not_found", "Booking not found.")
+                workshop_id = lookup[0]
+
+                # 2. Lock the workshop row before locking any booking row.
+                cur.execute(
+                    """
+                    SELECT id
+                    FROM public.workshops
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id,),
+                )
+                workshop = cur.fetchone()
+                if workshop is None:
+                    raise AppError(404, "workshop_not_found", "Workshop not found.")
+
+                # 3. Re-read the booking row FOR UPDATE before checking status.
+                cur.execute(
+                    """
+                    SELECT status
+                    FROM public.bookings
+                    WHERE id = %s
+                      AND workshop_id = %s
+                    FOR UPDATE
+                    """,
+                    (booking_id, workshop_id),
+                )
+                booking_row = cur.fetchone()
+                if booking_row is None:
+                    raise AppError(404, "booking_not_found", "Booking not found.")
+
+                current_status = booking_row[0]
+                if current_status not in ("pending", "waitlisted", "confirmed"):
+                    raise AppError(
+                        409,
+                        "cannot_reject",
+                        f"A {current_status} booking cannot be rejected.",
+                    )
+
+                # 4. Reject the booking.
+                cur.execute(
+                    """
+                    UPDATE public.bookings
+                    SET status = 'rejected'
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+
+                # 5. Free the seat and promote waitlist only if it was confirmed.
+                if current_status == "confirmed":
+                    cur.execute(
+                        """
+                        UPDATE public.workshops
+                        SET seats_taken = seats_taken - 1
+                        WHERE id = %s
+                        """,
+                        (workshop_id,),
+                    )
+                    promoted = promote_waitlist(cur, workshop_id)
+            conn.commit()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to reject booking")
+        raise AppError(503, "database_unavailable", "Unable to reject booking right now.")
+
+    return {"status": "rejected", "promoted": promoted}
 
 
 @router.post("/workshops/{workshop_id}/book")
