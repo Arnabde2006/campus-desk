@@ -1,0 +1,117 @@
+import asyncio
+from dataclasses import dataclass
+import logging
+from uuid import UUID
+
+from fastapi import Header
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import (
+    ExpiredSignatureError,
+    InvalidTokenError,
+    PyJWKClientConnectionError,
+    PyJWKClientError,
+)
+
+from app.config import get_settings
+from app.errors import AppError
+
+logger = logging.getLogger("campus_desk.auth")
+
+ALLOWED_ALGORITHMS = ("ES256", "RS256")
+
+_settings = get_settings()
+SUPABASE_ISSUER = f"{_settings.supabase_url}/auth/v1"
+JWKS_URL = f"{SUPABASE_ISSUER}/.well-known/jwks.json"
+
+# Created once at module level so JWKS keys stay cached across requests.
+# lifespan=600 aligns with Supabase's 10-minute JWKS edge cache.
+_jwks_client = PyJWKClient(
+    JWKS_URL,
+    cache_keys=True,
+    lifespan=600,
+    timeout=5,
+)
+
+
+@dataclass(frozen=True)
+class AuthenticatedUser:
+    id: UUID
+    email: str
+
+
+def _extract_bearer_token(authorization: str | None) -> str:
+    if not authorization:
+        raise AppError(401, "unauthorized", "Authentication token is required.")
+
+    parts = authorization.strip().split()
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+        raise AppError(401, "unauthorized", "Invalid Authorization header format.")
+
+    return parts[1]
+
+
+def _get_signing_key(token: str) -> object:
+    return _jwks_client.get_signing_key_from_jwt(token)
+
+
+async def verify_access_token(token: str) -> AuthenticatedUser:
+    try:
+        header = jwt.get_unverified_header(token)
+    except InvalidTokenError:
+        raise AppError(401, "unauthorized", "Invalid access token.")
+
+    alg = header.get("alg")
+    if alg not in ALLOWED_ALGORITHMS:
+        raise AppError(401, "unauthorized", "Unsupported token signing algorithm.")
+
+    try:
+        # Run potentially blocking JWKS fetch off the async event loop.
+        signing_key = await asyncio.to_thread(_get_signing_key, token)
+    except PyJWKClientConnectionError:
+        logger.exception("Failed to fetch Supabase JWKS from %s", JWKS_URL)
+        raise AppError(
+            503,
+            "auth_service_unavailable",
+            "Unable to verify authentication right now.",
+        )
+    except PyJWKClientError:
+        raise AppError(401, "unauthorized", "Invalid access token.")
+
+    try:
+        payload = jwt.decode(
+            token,
+            key=signing_key.key,
+            algorithms=list(ALLOWED_ALGORITHMS),
+            audience="authenticated",
+            issuer=SUPABASE_ISSUER,
+            options={"require": ["exp", "sub", "email"]},
+        )
+    except ExpiredSignatureError:
+        raise AppError(401, "token_expired", "Session expired. Please sign in again.")
+    except InvalidTokenError:
+        raise AppError(401, "unauthorized", "Invalid access token.")
+
+    raw_sub = payload.get("sub")
+    raw_email = payload.get("email")
+
+    if not isinstance(raw_sub, str) or not isinstance(raw_email, str):
+        raise AppError(401, "unauthorized", "Invalid token claims.")
+
+    email = raw_email.strip().lower()
+    if not email:
+        raise AppError(401, "unauthorized", "Token is missing a valid email claim.")
+
+    try:
+        user_id = UUID(raw_sub)
+    except ValueError:
+        raise AppError(401, "unauthorized", "Token is missing a valid user ID.")
+
+    return AuthenticatedUser(id=user_id, email=email)
+
+
+async def get_current_user(
+    authorization: str | None = Header(default=None),
+) -> AuthenticatedUser:
+    token = _extract_bearer_token(authorization)
+    return await verify_access_token(token)

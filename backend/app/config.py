@@ -12,12 +12,13 @@ REPO_ROOT = BACKEND_DIR.parent
 load_dotenv(REPO_ROOT / ".env", override=False)
 load_dotenv(BACKEND_DIR / ".env", override=False)
 
-REQUIRED_ENV_VARS = ("DATABASE_URL",)
+REQUIRED_ENV_VARS = ("DATABASE_URL", "SUPABASE_URL")
 
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str
+    supabase_url: str
 
 
 @lru_cache(maxsize=1)
@@ -40,4 +41,14 @@ def get_settings() -> Settings:
             "starting with 'postgresql://' or 'postgres://'."
         )
 
-    return Settings(database_url=database_url)
+    supabase_url = os.environ["SUPABASE_URL"].strip().rstrip("/")
+    if not (
+        supabase_url.startswith("https://")
+        or supabase_url.startswith("http://")
+    ):
+        raise RuntimeError(
+            "Invalid SUPABASE_URL: expected an HTTP(S) URL such as "
+            "'https://<project-ref>.supabase.co'."
+        )
+
+    return Settings(database_url=database_url, supabase_url=supabase_url)
