@@ -323,11 +323,99 @@ def approve_booking(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
     - Waitlist promotion order is by created_at ASC; increasing seats_total in
       'auto' mode should promote waitlisted students automatically.
     """
-    raise AppError(
-        status_code=501,
-        code="not_implemented",
-        message="Booking approval is not implemented yet.",
-    )
+    del admin_id
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # 1. Read workshop_id without a lock first.
+                cur.execute(
+                    """
+                    SELECT workshop_id
+                    FROM public.bookings
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+                lookup = cur.fetchone()
+                if lookup is None:
+                    raise AppError(404, "booking_not_found", "Booking not found.")
+                workshop_id = lookup[0]
+
+                # 2. Lock the workshop row before locking any booking row.
+                cur.execute(
+                    """
+                    SELECT seats_total, seats_taken, now() >= starts_at
+                    FROM public.workshops
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id,),
+                )
+                workshop = cur.fetchone()
+                if workshop is None:
+                    raise AppError(404, "workshop_not_found", "Workshop not found.")
+
+                seats_total, seats_taken, has_started = workshop
+                if has_started:
+                    raise AppError(
+                        409,
+                        "workshop_started",
+                        "Bookings cannot be approved after the workshop has started.",
+                    )
+
+                # 3. Re-read the booking row FOR UPDATE before checking status.
+                cur.execute(
+                    """
+                    SELECT status
+                    FROM public.bookings
+                    WHERE id = %s
+                      AND workshop_id = %s
+                    FOR UPDATE
+                    """,
+                    (booking_id, workshop_id),
+                )
+                booking_row = cur.fetchone()
+                if booking_row is None:
+                    raise AppError(404, "booking_not_found", "Booking not found.")
+
+                current_status = booking_row[0]
+                if current_status not in ("pending", "waitlisted"):
+                    raise AppError(
+                        409,
+                        "cannot_approve",
+                        f"A {current_status} booking cannot be approved.",
+                    )
+
+                if seats_taken >= seats_total:
+                    raise AppError(
+                        409,
+                        "workshop_full",
+                        "No seats are left in this workshop.",
+                    )
+
+                # 4. Confirm the booking and take one seat.
+                cur.execute(
+                    """
+                    UPDATE public.bookings
+                    SET status = 'confirmed'
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+                cur.execute(
+                    """
+                    UPDATE public.workshops
+                    SET seats_taken = seats_taken + 1
+                    WHERE id = %s
+                    """,
+                    (workshop_id,),
+                )
+            conn.commit()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to approve booking")
+        raise AppError(503, "database_unavailable", "Unable to approve booking right now.")
+
+    return {"status": "confirmed"}
 
 
 def reject_booking(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
