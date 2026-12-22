@@ -25,12 +25,17 @@ Shared invariants across all booking operations:
   - Cancelling a 'pending' or 'waitlisted' booking must NOT change seats_taken.
 """
 
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+import psycopg
 
 from app.auth import AuthenticatedUser, require_admin, require_complete_profile
+from app.db import get_connection
 from app.errors import AppError
+
+logger = logging.getLogger("campus_desk.booking")
 
 router = APIRouter(prefix="/api", tags=["bookings"])
 
@@ -50,11 +55,111 @@ def book_seat(workshop_id: UUID, student_id: UUID) -> dict[str, object]:
     - When seats_total is later increased in 'auto' mode, waitlisted students
       should be promoted in created_at ASC order.
     """
-    raise AppError(
-        status_code=501,
-        code="not_implemented",
-        message="Seat booking is not implemented yet.",
-    )
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # 1. Lock the workshop row
+                cur.execute(
+                    """
+                    SELECT seats_total, seats_taken, approval_mode,
+                           now() > booking_closes_at
+                    FROM public.workshops
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id,),
+                )
+                workshop = cur.fetchone()
+
+                # 2. No workshop: 404. Booking closed: 409.
+                if workshop is None:
+                    raise AppError(404, "workshop_not_found", "Workshop not found.")
+
+                seats_total, seats_taken, approval_mode, booking_closed = workshop
+                if booking_closed:
+                    raise AppError(
+                        409,
+                        "booking_closed",
+                        "Booking for this workshop has closed.",
+                    )
+
+                # 3. Select this student's existing booking, if any.
+                #    pending, confirmed, waitlisted, attended: 409.
+                cur.execute(
+                    """
+                    SELECT id, status
+                    FROM public.bookings
+                    WHERE workshop_id = %s
+                      AND student_id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id, student_id),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    existing_id, existing_status = existing
+                    if existing_status in (
+                        "pending",
+                        "confirmed",
+                        "waitlisted",
+                        "attended",
+                    ):
+                        raise AppError(
+                            409,
+                            "already_booked",
+                            f"You already have a {existing_status} booking for this workshop.",
+                        )
+                else:
+                    existing_id = None
+
+                # 4. Decide the new status:
+                #    manual -> pending
+                #    auto, seat free -> confirmed
+                #    auto, full -> waitlisted
+                if approval_mode == "manual":
+                    new_status = "pending"
+                elif seats_taken < seats_total:
+                    new_status = "confirmed"
+                else:
+                    new_status = "waitlisted"
+
+                # 5. No row: INSERT. Cancelled or rejected: UPDATE,
+                #    and set created_at = now().
+                if existing_id is None:
+                    cur.execute(
+                        """
+                        INSERT INTO public.bookings (workshop_id, student_id, status)
+                        VALUES (%s, %s, %s)
+                        """,
+                        (workshop_id, student_id, new_status),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE public.bookings
+                        SET status = %s,
+                            created_at = now()
+                        WHERE id = %s
+                        """,
+                        (new_status, existing_id),
+                    )
+
+                # 6. If confirmed, add 1 to seats_taken.
+                if new_status == "confirmed":
+                    cur.execute(
+                        """
+                        UPDATE public.workshops
+                        SET seats_taken = seats_taken + 1
+                        WHERE id = %s
+                        """,
+                        (workshop_id,),
+                    )
+            conn.commit()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to book seat")
+        raise AppError(503, "database_unavailable", "Unable to book right now.")
+
+    return {"status": new_status}
 
 
 def cancel_booking(workshop_id: UUID, student_id: UUID) -> dict[str, object]:
