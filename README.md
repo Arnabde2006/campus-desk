@@ -2,7 +2,7 @@
 
 Web app for college workshop seat booking and event submissions.
 
-Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profile creation/editing, and the public `/privacy` page. Workshops, events, and admin features are not implemented yet.
+Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profiles, the public `/privacy` page, and workshops (student viewing + admin CRUD/bookings view). Booking actions (`book_seat`, `cancel_booking`, `approve_booking`, `reject_booking`) are wired stubs returning `501 not_implemented`. Events, submissions, and QR check-in are not implemented yet.
 
 ## Stack
 
@@ -112,6 +112,26 @@ Key endpoints:
 - `GET /api/me` — protected; returns `{ "profile_complete": bool, "email": "...", "profile": ... }`.
 - `POST /api/me` — protected; creates the student profile (`id` and `email` taken only from the verified JWT; `role` is never accepted from the client).
 - `PATCH /api/me` — protected; updates `name`, `roll_no`, `department`, `year`, or `phone`.
+- `GET /api/workshops` — complete profile required; returns `{ "upcoming": [...], "past_booked": [...] }`.
+- `GET /api/workshops/{workshop_id}` — complete profile required; returns workshop details, `seats_left`, `booking_open`, and `my_booking`.
+- `POST /api/workshops/{workshop_id}/book` — stub (`501 not_implemented`, `backend/app/booking.py`).
+- `POST /api/workshops/{workshop_id}/cancel` — stub (`501 not_implemented`, `backend/app/booking.py`).
+- `GET /api/admin/workshops` — admin DB role required; lists workshops with booking counts.
+- `POST /api/admin/workshops` — admin DB role required; creates a workshop (no delete route).
+- `PATCH /api/admin/workshops/{workshop_id}` — admin DB role required; edits a workshop (`seats_total >= seats_taken`; `approval_mode` locked once bookings exist).
+- `GET /api/admin/workshops/{workshop_id}/bookings` — admin DB role required; lists bookings joined with student details.
+- `POST /api/admin/bookings/{booking_id}/approve` — admin stub (`501 not_implemented`).
+- `POST /api/admin/bookings/{booking_id}/reject` — admin stub (`501 not_implemented`).
+
+All timestamps are stored as `timestamptz` (UTC) and entered/displayed in IST (`Asia/Kolkata`).
+
+To promote your own account to admin for local testing, run in Supabase **SQL Editor**:
+
+```sql
+update public.profiles
+set role = 'admin'
+where email = 'your-email@example.com';
+```
 
 Missing, invalid, expired, or unsupported-algorithm (including `HS256`) tokens return `401`. A duplicate `roll_no` returns `409` with `error.code: "duplicate_roll_no"`.
 
@@ -130,6 +150,10 @@ Open `http://localhost:5173`. Vite reads the root `.env` (`envDir: '..'`) and pr
 Routes:
 
 - `/` — public home page (redirects to `/profile` when signed in with an incomplete profile).
+- `/workshops` — student workshops list (requires sign-in and complete profile; upcoming plus past booked).
+- `/workshops/:workshopId` — workshop detail view with one status-aware action button (hits `501` stubs).
+- `/admin/workshops` — admin workshop table and create/edit form (requires DB `role = 'admin'`).
+- `/admin/workshops/:workshopId/bookings` — admin bookings table with student details and Approve/Reject buttons (hit `501` stubs).
 - `/profile` — complete or edit student profile (requires sign-in).
 - `/privacy` — public privacy notice linked in the footer.
 - `/auth/callback` — handles Google OAuth PKCE redirect.
