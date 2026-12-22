@@ -234,11 +234,82 @@ def cancel_booking(workshop_id: UUID, student_id: UUID) -> dict[str, object]:
     - Cancelling a 'pending' or 'waitlisted' booking must NOT change seats_taken.
     - Do not allow cancelling an 'attended' booking.
     """
-    raise AppError(
-        status_code=501,
-        code="not_implemented",
-        message="Booking cancellation is not implemented yet.",
-    )
+    promoted = 0
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # 1. Lock the workshop row first to avoid deadlocks.
+                cur.execute(
+                    """
+                    SELECT now() >= starts_at
+                    FROM public.workshops
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id,),
+                )
+                workshop = cur.fetchone()
+                if workshop is None:
+                    raise AppError(404, "workshop_not_found", "Workshop not found.")
+
+                has_started = bool(workshop[0])
+                if has_started:
+                    raise AppError(
+                        409,
+                        "workshop_started",
+                        "Bookings cannot be cancelled after the workshop has started.",
+                    )
+
+                # 2. Lock the student's booking row.
+                cur.execute(
+                    """
+                    SELECT id, status
+                    FROM public.bookings
+                    WHERE workshop_id = %s
+                      AND student_id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id, student_id),
+                )
+                booking_row = cur.fetchone()
+                if booking_row is None:
+                    raise AppError(404, "booking_not_found", "Booking not found.")
+
+                booking_id, current_status = booking_row
+                if current_status not in ("pending", "confirmed", "waitlisted"):
+                    raise AppError(
+                        409,
+                        "cannot_cancel",
+                        f"A {current_status} booking cannot be cancelled.",
+                    )
+
+                # 3. Cancel the booking.
+                cur.execute(
+                    """
+                    UPDATE public.bookings
+                    SET status = 'cancelled'
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+
+                # 4. Free the seat and promote waitlist only if it was confirmed.
+                if current_status == "confirmed":
+                    cur.execute(
+                        """
+                        UPDATE public.workshops
+                        SET seats_taken = seats_taken - 1
+                        WHERE id = %s
+                        """,
+                        (workshop_id,),
+                    )
+                    promoted = promote_waitlist(cur, workshop_id)
+            conn.commit()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to cancel booking")
+        raise AppError(503, "database_unavailable", "Unable to cancel right now.")
+
+    return {"status": "cancelled", "promoted": promoted}
 
 
 def approve_booking(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
