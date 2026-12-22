@@ -6,6 +6,7 @@ import psycopg
 from app.config import get_settings
 from app.db import check_database
 from app.errors import AppError, register_error_handlers
+from app.profiles import router as profiles_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("campus_desk")
@@ -19,6 +20,7 @@ app = FastAPI(
 )
 
 register_error_handlers(app)
+app.include_router(profiles_router)
 
 
 @app.get("/api/health")
