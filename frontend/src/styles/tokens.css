@@ -28,6 +28,7 @@
   /* Geometry */
   --radius-sm: 2px;
   --radius-md: 4px;
+  --radius-pill: 999px;
 }
 
 *,
@@ -53,5 +54,16 @@ code,
 pre,
 .mono {
   font-family: var(--font-mono);
+  font-style: normal;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
   font-style: normal;
 }
