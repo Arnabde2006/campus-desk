@@ -53,7 +53,7 @@ export default function ProfilePage() {
         name: suggestedName,
       });
     }
-  }, [profile, user]);
+  }, [profile, user?.id]);
 
   if (authLoading || (user && profileLoading)) {
     return (

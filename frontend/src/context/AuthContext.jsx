@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { fetchMe } from '../lib/api.js';
@@ -26,6 +27,8 @@ export function AuthProvider({ children }) {
 
   const accessToken = session?.access_token || null;
   const userId = session?.user?.id || null;
+  const tokenRef = useRef(null);
+  tokenRef.current = accessToken;
 
   useEffect(() => {
     if (!supabase) {
@@ -109,14 +112,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!userId || !accessToken) {
+    if (!userId) {
       return undefined;
     }
 
     const controller = new AbortController();
-    loadProfile(accessToken, controller.signal);
+    loadProfile(tokenRef.current, controller.signal);
     return () => controller.abort();
-  }, [userId, accessToken, loadProfile]);
+  }, [userId, loadProfile]);
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) {
