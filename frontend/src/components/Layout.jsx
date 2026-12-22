@@ -3,7 +3,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import './Layout.css';
 
 export default function Layout() {
-  const { user, signOut, signingOut, authError } = useAuth();
+  const { user, profile, signOut, signingOut, authError } = useAuth();
+  const isAdmin = profile?.role === 'admin';
 
   return (
     <div className="shell">
@@ -26,6 +27,24 @@ export default function Layout() {
             </NavLink>
             {user ? (
               <>
+                <NavLink
+                  to="/workshops"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Workshops
+                </NavLink>
+                {isAdmin ? (
+                  <NavLink
+                    to="/admin/workshops"
+                    className={({ isActive }) =>
+                      isActive ? 'nav-link active' : 'nav-link'
+                    }
+                  >
+                    Admin
+                  </NavLink>
+                ) : null}
                 <NavLink
                   to="/profile"
                   className={({ isActive }) =>

@@ -87,9 +87,14 @@ export default function HomePage() {
               </dl>
             </div>
             <div className="card-footer">
-              <Link to="/profile" className="btn">
-                Manage profile
-              </Link>
+              <div className="btn-row">
+                <Link to="/workshops" className="btn btn-primary">
+                  Browse workshops
+                </Link>
+                <Link to="/profile" className="btn">
+                  Manage profile
+                </Link>
+              </div>
             </div>
           </div>
         ) : (
@@ -119,8 +124,8 @@ export default function HomePage() {
         <article className="feature-item">
           <h2>Workshops</h2>
           <p>
-            Seat booking, waitlists, and attendance tracking will open here in a
-            later update.
+            Browse upcoming workshops, check seat availability in IST, and track
+            your booking status.
           </p>
         </article>
         <article className="feature-item">

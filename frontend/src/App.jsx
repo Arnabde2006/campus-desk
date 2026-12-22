@@ -1,11 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import AdminWorkshopBookingsPage from './pages/AdminWorkshopBookingsPage.jsx';
+import AdminWorkshopsPage from './pages/AdminWorkshopsPage.jsx';
 import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import PrivacyPage from './pages/PrivacyPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import WorkshopDetailPage from './pages/WorkshopDetailPage.jsx';
+import WorkshopsPage from './pages/WorkshopsPage.jsx';
 
 function RequireProfileComplete({ children }) {
   const { user, authLoading, profileLoading, profileComplete, profileError } =
@@ -19,6 +23,186 @@ function RequireProfileComplete({ children }) {
     profileComplete === false
   ) {
     return <Navigate to="/profile" replace />;
+  }
+
+  return children;
+}
+
+function RequireStudent({ children }) {
+  const {
+    user,
+    authLoading,
+    profileLoading,
+    profileComplete,
+    profileError,
+    signingIn,
+    signInWithGoogle,
+    refreshProfile,
+  } = useAuth();
+
+  if (authLoading || (user && profileLoading)) {
+    return (
+      <section className="card" aria-live="polite">
+        <div className="card-header">
+          <h1 className="card-title">Loading</h1>
+          <span className="status-badge status-pending">
+            <span className="status-dot" aria-hidden="true" />
+            Loading
+          </span>
+        </div>
+        <div className="card-body">
+          <p>Checking your account status.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!user) {
+    return (
+      <section className="card">
+        <div className="card-header">
+          <h1 className="card-title">Sign in required</h1>
+        </div>
+        <div className="card-body">
+          <p style={{ marginTop: 0 }}>
+            Sign in with Google and complete your profile to view workshops.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={signInWithGoogle}
+            disabled={signingIn}
+          >
+            {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <section className="card" role="alert">
+        <div className="card-header">
+          <h1 className="card-title">Could not verify profile</h1>
+          <span className="status-badge status-error">
+            <span className="status-dot" aria-hidden="true" />
+            Error
+          </span>
+        </div>
+        <div className="card-body">
+          <p>{profileError}</p>
+        </div>
+        <div className="card-footer">
+          <button type="button" className="btn btn-primary" onClick={refreshProfile}>
+            Retry
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (profileComplete === false) {
+    return <Navigate to="/profile" replace />;
+  }
+
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const {
+    user,
+    authLoading,
+    profile,
+    profileLoading,
+    profileError,
+    signingIn,
+    signInWithGoogle,
+    refreshProfile,
+  } = useAuth();
+
+  if (authLoading || (user && profileLoading)) {
+    return (
+      <section className="card" aria-live="polite">
+        <div className="card-header">
+          <h1 className="card-title">Checking access</h1>
+          <span className="status-badge status-pending">
+            <span className="status-dot" aria-hidden="true" />
+            Loading
+          </span>
+        </div>
+        <div className="card-body">
+          <p>Verifying your permissions.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!user) {
+    return (
+      <section className="card">
+        <div className="card-header">
+          <h1 className="card-title">Sign in required</h1>
+        </div>
+        <div className="card-body">
+          <p style={{ marginTop: 0 }}>
+            Sign in with an admin Google account to continue.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={signInWithGoogle}
+            disabled={signingIn}
+          >
+            {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <section className="card" role="alert">
+        <div className="card-header">
+          <h1 className="card-title">Could not verify access</h1>
+          <span className="status-badge status-error">
+            <span className="status-dot" aria-hidden="true" />
+            Error
+          </span>
+        </div>
+        <div className="card-body">
+          <p>{profileError}</p>
+        </div>
+        <div className="card-footer">
+          <button type="button" className="btn btn-primary" onClick={refreshProfile}>
+            Retry
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (profile?.role !== 'admin') {
+    return (
+      <section className="card" role="alert">
+        <div className="card-header">
+          <h1 className="card-title">Admin access required</h1>
+          <span className="status-badge status-error">
+            <span className="status-dot" aria-hidden="true" />
+            403
+          </span>
+        </div>
+        <div className="card-body">
+          <p>You do not have permission to view this page.</p>
+        </div>
+        <div className="card-footer">
+          <Link to="/" className="btn">
+            Back to home
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   return children;
@@ -61,6 +245,38 @@ function AppRoutes() {
             <RequireProfileComplete>
               <HomePage />
             </RequireProfileComplete>
+          }
+        />
+        <Route
+          path="/workshops"
+          element={
+            <RequireStudent>
+              <WorkshopsPage />
+            </RequireStudent>
+          }
+        />
+        <Route
+          path="/workshops/:workshopId"
+          element={
+            <RequireStudent>
+              <WorkshopDetailPage />
+            </RequireStudent>
+          }
+        />
+        <Route
+          path="/admin/workshops"
+          element={
+            <RequireAdmin>
+              <AdminWorkshopsPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/workshops/:workshopId/bookings"
+          element={
+            <RequireAdmin>
+              <AdminWorkshopBookingsPage />
+            </RequireAdmin>
           }
         />
         <Route path="/profile" element={<ProfilePage />} />
