@@ -68,3 +68,73 @@ export function createProfile(accessToken, data) {
 export function updateProfile(accessToken, data) {
   return request('/api/me', { method: 'PATCH', accessToken, body: data });
 }
+
+// Student workshops & booking stubs
+export function listWorkshops(accessToken, signal) {
+  return request('/api/workshops', { method: 'GET', accessToken, signal });
+}
+
+export function getWorkshop(accessToken, workshopId, signal) {
+  return request(`/api/workshops/${workshopId}`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function bookWorkshopSeat(accessToken, workshopId) {
+  return request(`/api/workshops/${workshopId}/book`, {
+    method: 'POST',
+    accessToken,
+  });
+}
+
+export function cancelWorkshopBooking(accessToken, workshopId) {
+  return request(`/api/workshops/${workshopId}/cancel`, {
+    method: 'POST',
+    accessToken,
+  });
+}
+
+// Admin workshops & bookings
+export function listAdminWorkshops(accessToken, signal) {
+  return request('/api/admin/workshops', { method: 'GET', accessToken, signal });
+}
+
+export function createAdminWorkshop(accessToken, data) {
+  return request('/api/admin/workshops', {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export function updateAdminWorkshop(accessToken, workshopId, data) {
+  return request(`/api/admin/workshops/${workshopId}`, {
+    method: 'PATCH',
+    accessToken,
+    body: data,
+  });
+}
+
+export function listAdminWorkshopBookings(accessToken, workshopId, signal) {
+  return request(`/api/admin/workshops/${workshopId}/bookings`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function approveAdminBooking(accessToken, bookingId) {
+  return request(`/api/admin/bookings/${bookingId}/approve`, {
+    method: 'POST',
+    accessToken,
+  });
+}
+
+export function rejectAdminBooking(accessToken, bookingId) {
+  return request(`/api/admin/bookings/${bookingId}/reject`, {
+    method: 'POST',
+    accessToken,
+  });
+}
