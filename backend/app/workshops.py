@@ -8,6 +8,7 @@ import psycopg
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.auth import AuthenticatedUser, require_admin, require_complete_profile
+from app.booking import promote_waitlist
 from app.db import get_connection
 from app.errors import AppError
 
@@ -532,9 +533,17 @@ def update_admin_workshop(
                 )
                 updated_row = cur.fetchone()
 
-                # TODO: When effective_seats_total > current_seats_total and
-                # effective_approval_mode == "auto", call waitlist promotion in
-                # booking.py (FIFO by created_at ASC) inside this transaction.
+                if (
+                    effective_seats_total > current_seats_total
+                    and effective_approval_mode == "auto"
+                ):
+                    promoted = promote_waitlist(cur, workshop_id)
+                    if promoted > 0:
+                        updated_row = (
+                            *updated_row[:7],
+                            updated_row[7] + promoted,
+                            updated_row[8],
+                        )
 
                 cur.execute(
                     """
