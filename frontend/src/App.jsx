@@ -1,164 +1,83 @@
-import { useCallback, useEffect, useState } from 'react';
-import './App.css';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import PrivacyPage from './pages/PrivacyPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 
-const HEALTH_ENDPOINT = '/api/health';
+function RequireProfileComplete({ children }) {
+  const { user, authLoading, profileLoading, profileComplete, profileError } =
+    useAuth();
 
-function parseErrorMessage(payload, status) {
-  if (payload && typeof payload === 'object' && payload.error) {
-    const { code, message } = payload.error;
-    if (message && code) {
-      return `${message} (${code})`;
-    }
-    if (message) {
-      return message;
-    }
+  if (
+    !authLoading &&
+    user &&
+    !profileLoading &&
+    !profileError &&
+    profileComplete === false
+  ) {
+    return <Navigate to="/profile" replace />;
   }
-  return `Health check returned HTTP ${status}.`;
+
+  return children;
 }
 
-export default function App() {
-  const [state, setState] = useState({
-    phase: 'loading',
-    httpStatus: null,
-    database: null,
-    message: 'Checking backend and database connectivity.',
-    checkedAt: null,
-  });
-
-  const runHealthCheck = useCallback(async (signal) => {
-    setState({
-      phase: 'loading',
-      httpStatus: null,
-      database: null,
-      message: 'Checking backend and database connectivity.',
-      checkedAt: null,
-    });
-
-    try {
-      const response = await fetch(HEALTH_ENDPOINT, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal,
-      });
-
-      let payload = null;
-      const contentType = response.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        payload = await response.json();
-      }
-
-      const checkedAt = new Date().toLocaleTimeString();
-
-      if (!response.ok) {
-        setState({
-          phase: 'error',
-          httpStatus: response.status,
-          database: 'unavailable',
-          message: parseErrorMessage(payload, response.status),
-          checkedAt,
-        });
-        return;
-      }
-
-      setState({
-        phase: 'ok',
-        httpStatus: response.status,
-        database: payload?.database ?? 'unknown',
-        message: 'Backend API responded and confirmed database connectivity.',
-        checkedAt,
-      });
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        return;
-      }
-      setState({
-        phase: 'error',
-        httpStatus: null,
-        database: 'unreachable',
-        message: 'Could not reach the backend API. Confirm FastAPI is running on port 8000.',
-        checkedAt: new Date().toLocaleTimeString(),
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    runHealthCheck(controller.signal);
-    return () => controller.abort();
-  }, [runHealthCheck]);
-
-  const badgeLabel =
-    state.phase === 'loading'
-      ? 'CHECKING'
-      : state.phase === 'ok'
-        ? 'HEALTHY'
-        : 'ERROR';
-
+function ConfigErrorScreen({ message }) {
   return (
-    <div className="page">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span>Campus Desk</span>
-          </div>
-          <span className="env-tag">foundation</span>
-        </div>
-      </header>
-
+    <div className="shell">
       <main className="main">
-        <p className="eyebrow">System Setup</p>
-        <h1 className="title">Workshop Booking &amp; Event Submissions</h1>
-        <p className="subtitle">
-          Project foundation is active. Login, booking, submission, and admin
-          workflows are intentionally not enabled yet.
-        </p>
-
-        <section className="card" aria-live="polite">
+        <section className="card" role="alert">
           <div className="card-header">
-            <h2 className="card-title">API &amp; Database Health</h2>
-            <span className={`status-badge status-${state.phase}`}>
+            <h1 className="card-title">Configuration required</h1>
+            <span className="status-badge status-error">
               <span className="status-dot" aria-hidden="true" />
-              {badgeLabel}
+              Error
             </span>
           </div>
-
           <div className="card-body">
-            <p className="status-message">{state.message}</p>
-
-            <dl className="kv-grid">
-              <dt className="kv-label">Endpoint</dt>
-              <dd className="kv-value">GET {HEALTH_ENDPOINT}</dd>
-
-              <dt className="kv-label">HTTP status</dt>
-              <dd className="kv-value">
-                {state.httpStatus === null ? '-' : String(state.httpStatus)}
-              </dd>
-
-              <dt className="kv-label">Database</dt>
-              <dd className="kv-value">
-                {state.database === null ? '-' : state.database}
-              </dd>
-            </dl>
-          </div>
-
-          <div className="card-footer">
-            <p className="meta-note">
-              {state.checkedAt ? `Last checked ${state.checkedAt}` : 'Pending response'}
-            </p>
-            <button
-              type="button"
-              className="btn"
-              disabled={state.phase === 'loading'}
-              onClick={() => runHealthCheck()}
-            >
-              {state.phase === 'loading' ? 'Checking...' : 'Retry check'}
-            </button>
+            <p>{message}</p>
           </div>
         </section>
       </main>
-
-      <footer className="footer">Campus Desk — React + Vite / FastAPI / Supabase PostgreSQL</footer>
     </div>
+  );
+}
+
+function AppRoutes() {
+  const { configError } = useAuth();
+
+  if (configError) {
+    return <ConfigErrorScreen message={configError} />;
+  }
+
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route
+          path="/"
+          element={
+            <RequireProfileComplete>
+              <HomePage />
+            </RequireProfileComplete>
+          }
+        />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
