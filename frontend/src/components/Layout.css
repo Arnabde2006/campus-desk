@@ -570,6 +570,45 @@
   color: var(--ink-muted);
 }
 
+.feature-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.feature-link h2 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.feature-link:hover {
+  border-color: var(--ink);
+}
+
+.feature-link:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.feature-cta {
+  margin-top: auto;
+  padding-top: 6px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.feature-link:hover .feature-cta,
+.feature-link:focus-visible .feature-cta {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .policy-section {
   padding: 16px 0;
   border-top: 1px solid var(--border);
