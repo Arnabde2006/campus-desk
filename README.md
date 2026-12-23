@@ -2,7 +2,7 @@
 
 Web app for college workshop seat booking and event submissions.
 
-Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profiles, the public `/privacy` page, workshops with full booking logic, events with private signed-URL submissions and blind judging, results publishing, and My Activity. QR check-in is not implemented yet.
+Current scope covers the project foundation, PostgreSQL schema, Google and email/password login via Supabase Auth, student profiles, the public `/privacy` page, workshops with full booking logic, events with private signed-URL submissions and blind judging, results publishing, and My Activity. QR check-in is not implemented yet.
 
 ## Stack
 
@@ -67,7 +67,8 @@ campus-desk/
 1. Open your Supabase project dashboard and run `supabase/schema.sql` in **SQL Editor**.
 2. Confirm all seven tables exist with Row Level Security enabled and no public policies.
 3. Go to **Authentication -> Sign In / Providers -> Google**, enable Google, and paste your Google OAuth Client ID and Client Secret.
-4. Go to **Authentication -> URL Configuration** and add your **Redirect URLs**:
+4. Under **Authentication -> Sign In / Providers -> Email**, keep Email enabled with **Confirm email** turned **off** (no email-sending flow is used; passwords go strictly to Supabase Auth and never to our backend).
+5. Go to **Authentication -> URL Configuration** and add your **Redirect URLs**:
    - Local development: `http://localhost:5173/auth/callback`
    - Production: `https://<your-vercel-domain>/auth/callback`
 5. Set **Site URL** to your production domain (or `http://localhost:5173` during local-only testing).
@@ -209,7 +210,8 @@ All API errors use one JSON shape with no stack traces or internal details:
 - `GET /api/me` without a token, with a malformed token, or with an `HS256` token returns `401`.
 - Starting FastAPI without `DATABASE_URL` or `SUPABASE_URL` fails immediately naming the missing variable.
 - `/` and `/privacy` load without signing in; `/privacy` is linked in the footer on every page.
-- Google login redirects to `/auth/callback`, persists across refreshes, and sends first-time users to `/profile`.
+- Create an email/password account (min 8 chars, confirm password), verify it signs in immediately and redirects to `/profile`; test **Forgot password?** shows `Email arnabde085@gmail.com from your registered address to reset it.`; test **Change password** on `/profile` appears only for email accounts and rejects an incorrect current password.
+- Google login redirects to `/auth/callback`, pre-fills the editable profile name from Google when available, persists across refreshes, and sends first-time users to `/profile`.
 - Visiting `/` while signed in with an incomplete profile redirects to `/profile` until saved; `/privacy` and Log out remain accessible.
 - Submitting `POST /api/me` or `PATCH /api/me` with a `roll_no` already used by another account returns `409` (`duplicate_roll_no`) and displays the error inline on the Roll number field.
 - Sending `role`, `id`, or `email` in `POST /api/me` or `PATCH /api/me` returns `422`.

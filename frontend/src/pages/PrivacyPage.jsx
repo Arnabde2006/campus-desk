@@ -14,10 +14,13 @@ export default function PrivacyPage() {
           <section className="policy-section">
             <h2>Sign-in and authentication</h2>
             <p>
-              Sign-in is through Google using Supabase Auth. Supabase stores the
+              You can sign in with Google or with an email address and password
+              using Supabase Auth. Passwords are sent directly to and handled by
+              Supabase Auth and are never sent to, logged by, or stored on the
+              Campus Desk backend. For Google sign-in, Supabase stores the
               account details Google shares with the app (such as your email
-              address, account ID, and basic profile name) so you can stay
-              signed in across visits.
+              address, account ID, and basic profile name) to keep you signed in
+              across visits.
             </p>
           </section>
 
@@ -56,14 +59,14 @@ export default function PrivacyPage() {
           </section>
 
           <section className="policy-section">
-            <h2>How to request deletion</h2>
+            <h2>Password resets and deletion requests</h2>
             <p>
-              To request deletion of your Campus Desk profile and associated
-              data, email{' '}
+              To reset a forgotten email-account password or request deletion of
+              your Campus Desk profile and associated data, email{' '}
               <a className="footer-link mono" href="mailto:arnabde085@gmail.com">
                 arnabde085@gmail.com
               </a>{' '}
-              from the Google email address linked to your account.
+              from your registered email address.
             </p>
           </section>
         </div>
