@@ -160,6 +160,7 @@ def _row_to_profile(row: tuple[Any, ...]) -> dict[str, Any]:
         "year": row[5],
         "phone": row[6],
         "role": row[7],
+        "permissions": list(row[8] or ()),
     }
 
 
@@ -206,7 +207,7 @@ def get_me(user: AuthenticatedUser = Depends(get_current_user)) -> dict[str, Any
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT id, name, email, roll_no, department, year, phone, role
+                    SELECT id, name, email, roll_no, department, year, phone, role, permissions
                     FROM public.profiles
                     WHERE id = %s
                     """,
@@ -237,7 +238,7 @@ def create_me(
                     """
                     INSERT INTO public.profiles (id, name, email, roll_no, department, year, phone)
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id, name, email, roll_no, department, year, phone, role
+                    RETURNING id, name, email, roll_no, department, year, phone, role, permissions
                     """,
                     (
                         user.id,
@@ -289,7 +290,7 @@ def update_me(
     query = (
         f"UPDATE public.profiles SET {', '.join(set_clauses)} "
         "WHERE id = %s "
-        "RETURNING id, name, email, roll_no, department, year, phone, role"
+        "RETURNING id, name, email, roll_no, department, year, phone, role, permissions"
     )
 
     try:

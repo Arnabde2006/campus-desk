@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass
 import logging
 from uuid import UUID
@@ -21,6 +22,13 @@ from app.errors import AppError
 logger = logging.getLogger("campus_desk.auth")
 
 ALLOWED_ALGORITHMS = ("ES256", "RS256")
+ALL_PERMISSIONS = (
+    "manage_workshops",
+    "manage_bookings",
+    "manage_events",
+    "judge_entries",
+    "publish_results",
+)
 
 _settings = get_settings()
 SUPABASE_ISSUER = f"{_settings.supabase_url}/auth/v1"
@@ -139,6 +147,53 @@ def require_admin(
         raise AppError(403, "forbidden", "Admin access is required.")
 
     return user
+
+
+def require_permission(*allowed_permissions: str) -> Callable:
+    """Build a dependency verifying DB role and permissions on every request.
+
+    Allows 'admin' unconditionally, or a 'coordinator' holding at least one of
+    allowed_permissions. Never reads role or permissions from token metadata.
+    """
+    if not allowed_permissions or any(p not in ALL_PERMISSIONS for p in allowed_permissions):
+        raise ValueError(f"Invalid permission(s): {allowed_permissions!r}")
+
+    allowed_set = set(allowed_permissions)
+
+    def _check_permission(
+        user: AuthenticatedUser = Depends(get_current_user),
+    ) -> AuthenticatedUser:
+        try:
+            with get_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT role, permissions FROM public.profiles WHERE id = %s",
+                        (user.id,),
+                    )
+                    row = cur.fetchone()
+        except (psycopg.Error, OSError):
+            logger.exception("Failed to check role permissions")
+            raise AppError(
+                503,
+                "database_unavailable",
+                "Unable to verify permissions right now.",
+            )
+
+        if row is None:
+            raise AppError(403, "forbidden", "You do not have permission for this action.")
+
+        role, raw_permissions = row
+        if role == "admin":
+            return user
+
+        if role == "coordinator":
+            perms = set(raw_permissions or ())
+            if perms & allowed_set:
+                return user
+
+        raise AppError(403, "forbidden", "You do not have permission for this action.")
+
+    return _check_permission
 
 
 def require_complete_profile(
