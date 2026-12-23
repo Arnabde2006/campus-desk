@@ -99,7 +99,7 @@ def db_factory(test_db_url: str):
         user_id = uuid4()
         tag = user_id.hex[:10]
         email = f"{role}-{tag}@campus-desk-test.local"
-        roll_no = f"T{tag.upper()}" if role == "student" else None
+        roll_no = f"T{tag.upper()}"
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
