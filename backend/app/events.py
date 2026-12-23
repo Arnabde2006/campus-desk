@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import logging
 from typing import Any
 from uuid import UUID
@@ -175,6 +176,27 @@ class SubmissionFinalizeRequest(BaseModel):
     @classmethod
     def check_caption(cls, value: str) -> str:
         return _validate_caption(value)
+
+
+class ScoreUpsertRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    score: Decimal
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def check_score(cls, value: Any) -> Decimal:
+        if isinstance(value, bool):
+            raise ValueError("Score must be a number between 0 and 10.")
+        try:
+            dec = Decimal(str(value))
+        except (InvalidOperation, ValueError, TypeError):
+            raise ValueError("Score must be a number between 0 and 10.")
+        if not dec.is_finite():
+            raise ValueError("Score must be a finite number between 0 and 10.")
+        if dec < Decimal("0") or dec > Decimal("10"):
+            raise ValueError("Score must be between 0 and 10.")
+        return dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _student_event_dict(row: tuple[Any, ...], now_utc: datetime) -> dict[str, Any]:
@@ -874,4 +896,398 @@ def list_admin_event_applicants(
             }
             for r in rows
         ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Judging, scoring, publishing, and results
+# ---------------------------------------------------------------------------
+@router.get("/admin/events/{event_id}/judging")
+def get_admin_event_judging(
+    event_id: UUID,
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> dict[str, Any]:
+    now_utc = datetime.now(timezone.utc)
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        id,
+                        title,
+                        rules,
+                        submissions_open_at,
+                        submissions_close_at,
+                        results_published,
+                        now() > submissions_close_at
+                    FROM public.events
+                    WHERE id = %s
+                    """,
+                    (event_id,),
+                )
+                event_row = cur.fetchone()
+                if event_row is None:
+                    raise AppError(404, "event_not_found", "Event not found.")
+
+                results_published = bool(event_row[5])
+                after_close = bool(event_row[6])
+
+                if not results_published:
+                    # Strictly blind query: do NOT select name, email, roll_no,
+                    # student_id, or file_path before results are published.
+                    cur.execute(
+                        """
+                        SELECT
+                            s.id,
+                            s.caption,
+                            my_sc.score,
+                            COUNT(all_sc.id) AS score_count
+                        FROM public.submissions s
+                        JOIN public.applications a ON a.id = s.application_id
+                        LEFT JOIN public.scores my_sc
+                          ON my_sc.submission_id = s.id
+                         AND my_sc.judge_id = %s
+                        LEFT JOIN public.scores all_sc
+                          ON all_sc.submission_id = s.id
+                        WHERE a.event_id = %s
+                        GROUP BY s.id, s.caption, my_sc.score
+                        ORDER BY s.id ASC
+                        """,
+                        (admin.id, event_id),
+                    )
+                    rows = cur.fetchall()
+                    entries = [
+                        {
+                            "submission_id": str(r[0]),
+                            "entry_label": f"Entry #{idx}",
+                            "caption": r[1],
+                            "my_score": float(r[2]) if r[2] is not None else None,
+                            "score_count": r[3],
+                        }
+                        for idx, r in enumerate(rows, start=1)
+                    ]
+                    unscored_count = sum(1 for r in rows if r[3] == 0)
+                else:
+                    cur.execute(
+                        """
+                        WITH scored AS (
+                            SELECT
+                                s.id AS submission_id,
+                                s.caption,
+                                p.name AS student_name,
+                                p.roll_no AS roll_no,
+                                AVG(all_sc.score) AS avg_score,
+                                COUNT(all_sc.id) AS score_count,
+                                MAX(CASE WHEN all_sc.judge_id = %s THEN all_sc.score END) AS my_score
+                            FROM public.submissions s
+                            JOIN public.applications a ON a.id = s.application_id
+                            JOIN public.profiles p ON p.id = a.student_id
+                            LEFT JOIN public.scores all_sc ON all_sc.submission_id = s.id
+                            WHERE a.event_id = %s
+                            GROUP BY s.id, s.caption, p.name, p.roll_no
+                        )
+                        SELECT
+                            submission_id,
+                            caption,
+                            student_name,
+                            roll_no,
+                            my_score,
+                            score_count,
+                            avg_score,
+                            CASE
+                                WHEN avg_score IS NOT NULL
+                                THEN RANK() OVER (ORDER BY avg_score DESC NULLS LAST)
+                            END AS rank
+                        FROM scored
+                        ORDER BY rank ASC NULLS LAST, submission_id ASC
+                        """,
+                        (admin.id, event_id),
+                    )
+                    rows = cur.fetchall()
+                    entries = [
+                        {
+                            "submission_id": str(r[0]),
+                            "entry_label": f"Entry #{idx}",
+                            "caption": r[1],
+                            "student_name": r[2],
+                            "roll_no": r[3],
+                            "my_score": float(r[4]) if r[4] is not None else None,
+                            "score_count": r[5],
+                            "average_score": (
+                                round(float(r[6]), 2) if r[6] is not None else None
+                            ),
+                            "rank": int(r[7]) if r[7] is not None else None,
+                        }
+                        for idx, r in enumerate(rows, start=1)
+                    ]
+                    unscored_count = sum(1 for r in rows if r[5] == 0)
+    except AppError:
+        raise
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to load judging entries")
+        raise AppError(503, "database_unavailable", "Unable to load entries right now.")
+
+    return {
+        "event": {
+            "id": str(event_row[0]),
+            "title": event_row[1],
+            "submissions_open_at": _format_ts(event_row[3]),
+            "submissions_close_at": _format_ts(event_row[4]),
+            "results_published": results_published,
+            "phase": _event_phase(now_utc, event_row[3], event_row[4], results_published),
+            "can_publish": (
+                not results_published and after_close and unscored_count == 0
+            ),
+            "unscored_count": unscored_count,
+        },
+        "entries": entries,
+    }
+
+
+@router.get("/admin/submissions/{submission_id}/file-url")
+def get_admin_submission_file_url(
+    submission_id: UUID,
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> dict[str, object]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT file_path FROM public.submissions WHERE id = %s",
+                    (submission_id,),
+                )
+                row = cur.fetchone()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to look up submission file path")
+        raise AppError(503, "database_unavailable", "Unable to load file link right now.")
+
+    if row is None:
+        raise AppError(404, "submission_not_found", "Submission not found.")
+
+    return create_signed_view_url(row[0])
+
+
+@router.put("/admin/submissions/{submission_id}/score")
+def upsert_submission_score(
+    submission_id: UUID,
+    payload: ScoreUpsertRequest,
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> dict[str, object]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # Unlocked lookup for event_id, then lock event row first.
+                cur.execute(
+                    """
+                    SELECT a.event_id
+                    FROM public.submissions s
+                    JOIN public.applications a ON a.id = s.application_id
+                    WHERE s.id = %s
+                    """,
+                    (submission_id,),
+                )
+                lookup = cur.fetchone()
+                if lookup is None:
+                    raise AppError(404, "submission_not_found", "Submission not found.")
+                event_id = lookup[0]
+
+                cur.execute(
+                    """
+                    SELECT results_published
+                    FROM public.events
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (event_id,),
+                )
+                event_row = cur.fetchone()
+                if event_row is None:
+                    raise AppError(404, "event_not_found", "Event not found.")
+                if bool(event_row[0]):
+                    raise AppError(
+                        status_code=409,
+                        code="results_published",
+                        message="Scores are locked after results are published.",
+                    )
+
+                cur.execute(
+                    """
+                    INSERT INTO public.scores (submission_id, judge_id, score)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (submission_id, judge_id)
+                    DO UPDATE SET score = EXCLUDED.score
+                    RETURNING score
+                    """,
+                    (submission_id, admin.id, payload.score),
+                )
+                saved = cur.fetchone()
+            conn.commit()
+    except AppError:
+        raise
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to save score")
+        raise AppError(503, "database_unavailable", "Unable to save score right now.")
+
+    return {
+        "submission_id": str(submission_id),
+        "score": float(saved[0]),
+    }
+
+
+@router.post("/admin/events/{event_id}/publish")
+def publish_event_results(
+    event_id: UUID,
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> dict[str, object]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT results_published, now() > submissions_close_at
+                    FROM public.events
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (event_id,),
+                )
+                event_row = cur.fetchone()
+                if event_row is None:
+                    raise AppError(404, "event_not_found", "Event not found.")
+
+                already_published, after_close = bool(event_row[0]), bool(event_row[1])
+                if already_published:
+                    raise AppError(
+                        status_code=409,
+                        code="already_published",
+                        message="Results for this event are already published.",
+                    )
+                if not after_close:
+                    raise AppError(
+                        status_code=409,
+                        code="submissions_still_open",
+                        message="Results can only be published after the submission deadline.",
+                    )
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM public.submissions s
+                    JOIN public.applications a ON a.id = s.application_id
+                    WHERE a.event_id = %s
+                      AND NOT EXISTS (
+                          SELECT 1 FROM public.scores sc WHERE sc.submission_id = s.id
+                      )
+                    """,
+                    (event_id,),
+                )
+                unscored_count = int(cur.fetchone()[0])
+                if unscored_count > 0:
+                    raise AppError(
+                        status_code=409,
+                        code="unscored_submissions",
+                        message=(
+                            f"Cannot publish results while {unscored_count} "
+                            "submission(s) have no score."
+                        ),
+                    )
+
+                cur.execute(
+                    """
+                    UPDATE public.events
+                    SET results_published = true
+                    WHERE id = %s
+                    """,
+                    (event_id,),
+                )
+            conn.commit()
+    except AppError:
+        raise
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to publish event results")
+        raise AppError(503, "database_unavailable", "Unable to publish results right now.")
+
+    return {
+        "event_id": str(event_id),
+        "results_published": True,
+    }
+
+
+@router.get("/events/{event_id}/results")
+def get_event_results(
+    event_id: UUID,
+    user: AuthenticatedUser = Depends(require_complete_profile),
+) -> dict[str, Any]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT results_published FROM public.events WHERE id = %s",
+                    (event_id,),
+                )
+                event_row = cur.fetchone()
+                if event_row is None:
+                    raise AppError(404, "event_not_found", "Event not found.")
+
+                if not bool(event_row[0]):
+                    return {
+                        "results_published": False,
+                        "my_result": None,
+                        "top_three": [],
+                    }
+
+                cur.execute(
+                    """
+                    WITH ranked AS (
+                        SELECT
+                            a.student_id,
+                            p.name,
+                            AVG(sc.score) AS avg_score,
+                            RANK() OVER (ORDER BY AVG(sc.score) DESC) AS rank
+                        FROM public.submissions s
+                        JOIN public.applications a ON a.id = s.application_id
+                        JOIN public.profiles p ON p.id = a.student_id
+                        JOIN public.scores sc ON sc.submission_id = s.id
+                        WHERE a.event_id = %s
+                        GROUP BY s.id, a.student_id, p.name
+                    )
+                    SELECT student_id, name, avg_score, rank
+                    FROM ranked
+                    WHERE rank <= 3
+                       OR student_id = %s
+                    ORDER BY rank ASC, name ASC
+                    """,
+                    (event_id, user.id),
+                )
+                rows = cur.fetchall()
+    except AppError:
+        raise
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to fetch event results")
+        raise AppError(503, "database_unavailable", "Unable to load results right now.")
+
+    top_three = [
+        {
+            "rank": int(r[3]),
+            "name": r[1],
+            "average_score": round(float(r[2]), 2),
+        }
+        for r in rows
+        if int(r[3]) <= 3
+    ]
+
+    my_result = None
+    for r in rows:
+        if r[0] == user.id:
+            my_result = {
+                "rank": int(r[3]),
+                "average_score": round(float(r[2]), 2),
+            }
+            break
+
+    return {
+        "results_published": True,
+        "my_result": my_result,
+        "top_three": top_three,
     }
