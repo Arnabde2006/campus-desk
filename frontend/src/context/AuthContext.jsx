@@ -12,6 +12,26 @@ import { supabase, supabaseConfigError } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
 
+function friendlyAuthError(error, fallback) {
+  const msg = String(error?.message || '').toLowerCase();
+  if (msg.includes('invalid login credentials') || msg.includes('invalid credentials')) {
+    return 'Incorrect email or password.';
+  }
+  if (msg.includes('already registered') || msg.includes('already exists')) {
+    return 'An account with this email already exists. Try signing in instead.';
+  }
+  if (msg.includes('password') && msg.includes('8')) {
+    return 'Password must be at least 8 characters.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many requests')) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (msg.includes('network') || msg.includes('fetch')) {
+    return 'Network error. Check your connection and try again.';
+  }
+  return error?.message || fallback;
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(!supabaseConfigError);
@@ -146,6 +166,112 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const signInWithEmail = useCallback(async (email, password) => {
+    if (!supabase) {
+      return { ok: false, error: supabaseConfigError };
+    }
+
+    setAuthError(null);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) {
+        return {
+          ok: false,
+          error: friendlyAuthError(error, 'Could not sign in.'),
+        };
+      }
+      return { ok: true, error: null };
+    } catch {
+      return {
+        ok: false,
+        error: 'Network error. Check your connection and try again.',
+      };
+    }
+  }, []);
+
+  const signUpWithEmail = useCallback(async (email, password) => {
+    if (!supabase) {
+      return { ok: false, error: supabaseConfigError };
+    }
+
+    setAuthError(null);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) {
+        return {
+          ok: false,
+          error: friendlyAuthError(error, 'Could not create your account.'),
+        };
+      }
+      if (!data?.session) {
+        return {
+          ok: false,
+          error:
+            'Account could not be signed in automatically. Make sure email confirmation is turned off in Supabase Auth.',
+        };
+      }
+      return { ok: true, error: null };
+    } catch {
+      return {
+        ok: false,
+        error: 'Network error. Check your connection and try again.',
+      };
+    }
+  }, []);
+
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) => {
+      if (!supabase) {
+        return { ok: false, error: supabaseConfigError };
+      }
+      const email = session?.user?.email;
+      if (!email) {
+        return { ok: false, error: 'You must be signed in to change your password.' };
+      }
+
+      try {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          const msg = String(verifyError.message || '').toLowerCase();
+          if (msg.includes('rate limit') || msg.includes('too many requests')) {
+            return {
+              ok: false,
+              error: 'Too many attempts. Please wait a moment and try again.',
+            };
+          }
+          return { ok: false, error: 'Current password is incorrect.' };
+        }
+
+        const { error: updateError } = await supabase.auth.updateUser({
+          password: newPassword,
+        });
+        if (updateError) {
+          return {
+            ok: false,
+            error: friendlyAuthError(updateError, 'Could not update your password.'),
+          };
+        }
+
+        return { ok: true, error: null };
+      } catch {
+        return {
+          ok: false,
+          error: 'Network error. Check your connection and try again.',
+        };
+      }
+    },
+    [session?.user?.email]
+  );
+
   const signOut = useCallback(async () => {
     if (!supabase) {
       return;
@@ -198,6 +324,9 @@ export function AuthProvider({ children }) {
       profileLoading,
       profileError,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      changePassword,
       signOut,
       refreshProfile,
       applyProfileResult,
@@ -215,6 +344,9 @@ export function AuthProvider({ children }) {
       profileLoading,
       profileError,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      changePassword,
       signOut,
       refreshProfile,
       applyProfileResult,
