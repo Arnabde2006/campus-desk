@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI
 import psycopg
 
+from app.activity import router as activity_router
 from app.booking import router as booking_router
 from app.config import get_settings
 from app.db import check_database
@@ -24,6 +25,7 @@ app = FastAPI(
 
 register_error_handlers(app)
 app.include_router(profiles_router)
+app.include_router(activity_router)
 app.include_router(workshops_router)
 app.include_router(booking_router)
 app.include_router(events_router)
