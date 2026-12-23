@@ -67,6 +67,23 @@ if _TEST_DB_URL:
 def test_db_url() -> str:
     if not _TEST_DB_URL:
         pytest.skip("TEST_DATABASE_URL is not set; skipping database tests.")
+
+    # Apply idempotent migrations to the isolated test database.
+    migrations_dir = REPO_ROOT / "supabase" / "migrations"
+    if migrations_dir.exists():
+        import psycopg
+
+        for sql_file in sorted(migrations_dir.glob("*.sql")):
+            sql = sql_file.read_text(encoding="utf-8")
+            with psycopg.connect(
+                _TEST_DB_URL,
+                prepare_threshold=None,
+                autocommit=True,
+                connect_timeout=5,
+            ) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(sql)
+
     return _TEST_DB_URL
 
 
