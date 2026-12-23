@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import AuthPanel from './components/AuthPanel.jsx';
 import Layout from './components/Layout.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import ActivityPage from './pages/ActivityPage.jsx';
@@ -41,8 +42,6 @@ function RequireStudent({ children }) {
     profileLoading,
     profileComplete,
     profileError,
-    signingIn,
-    signInWithGoogle,
     refreshProfile,
   } = useAuth();
 
@@ -65,24 +64,10 @@ function RequireStudent({ children }) {
 
   if (!user) {
     return (
-      <section className="card">
-        <div className="card-header">
-          <h1 className="card-title">Sign in required</h1>
-        </div>
-        <div className="card-body">
-          <p style={{ marginTop: 0 }}>
-            Sign in with Google and complete your profile to view workshops.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={signInWithGoogle}
-            disabled={signingIn}
-          >
-            {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
-          </button>
-        </div>
-      </section>
+      <AuthPanel
+        title="Sign in required"
+        subtitle="Sign in or create an account and complete your profile to continue."
+      />
     );
   }
 
@@ -122,8 +107,6 @@ function RequireAdmin({ children }) {
     profile,
     profileLoading,
     profileError,
-    signingIn,
-    signInWithGoogle,
     refreshProfile,
   } = useAuth();
 
@@ -146,24 +129,10 @@ function RequireAdmin({ children }) {
 
   if (!user) {
     return (
-      <section className="card">
-        <div className="card-header">
-          <h1 className="card-title">Sign in required</h1>
-        </div>
-        <div className="card-body">
-          <p style={{ marginTop: 0 }}>
-            Sign in with an admin Google account to continue.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={signInWithGoogle}
-            disabled={signingIn}
-          >
-            {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
-          </button>
-        </div>
-      </section>
+      <AuthPanel
+        title="Admin sign-in required"
+        subtitle="Sign in with an admin account to continue."
+      />
     );
   }
 

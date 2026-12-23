@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AuthPanel from '../components/AuthPanel.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createProfile, updateProfile } from '../lib/api.js';
 import { validateProfileForm } from '../lib/validation.js';
@@ -74,24 +75,10 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <section className="card">
-        <div className="card-header">
-          <h1 className="card-title">Sign in required</h1>
-        </div>
-        <div className="card-body">
-          <p style={{ marginTop: 0 }}>
-            Sign in with Google to view or complete your student profile.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={signInWithGoogle}
-            disabled={signingIn}
-          >
-            {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
-          </button>
-        </div>
-      </section>
+      <AuthPanel
+        title="Sign in required"
+        subtitle="Sign in or create an account to view or complete your student profile."
+      />
     );
   }
 

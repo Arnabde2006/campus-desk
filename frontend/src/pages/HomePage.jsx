@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AuthPanel from '../components/AuthPanel.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function HomePage() {
@@ -8,8 +9,6 @@ export default function HomePage() {
     profile,
     profileLoading,
     profileError,
-    signingIn,
-    signInWithGoogle,
     refreshProfile,
   } = useAuth();
 
@@ -36,7 +35,7 @@ export default function HomePage() {
         <h1 className="page-title">Campus Desk</h1>
         <p className="page-lead">
           One place for college workshop seat booking and event submissions.
-          Sign in with Google to set up your student profile.
+          Sign in or create an account to set up your student profile.
         </p>
 
         {user && profileError ? (
@@ -101,25 +100,7 @@ export default function HomePage() {
             </div>
           </div>
         ) : (
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Student sign-in</h2>
-            </div>
-            <div className="card-body">
-              <p style={{ marginTop: 0 }}>
-                Use your Google account to create and manage your Campus Desk
-                profile.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={signInWithGoogle}
-                disabled={signingIn}
-              >
-                {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
-              </button>
-            </div>
-          </div>
+          <AuthPanel />
         )}
       </section>
 
