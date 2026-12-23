@@ -1,11 +1,21 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import {
+  canAccessEventsAdmin,
+  canAccessWorkshopsAdmin,
+  firstAdminRoute,
+  hasAnyAdminAccess,
+  isHeadAdmin,
+} from '../lib/permissions.js';
 import './Layout.css';
 
 export default function Layout() {
   const { user, profile, signOut, signingOut, authError } = useAuth();
   const location = useLocation();
-  const isAdmin = profile?.role === 'admin';
+  const showAdmin = hasAnyAdminAccess(profile);
+  const showWorkshopsAdmin = canAccessWorkshopsAdmin(profile);
+  const showEventsAdmin = canAccessEventsAdmin(profile);
+  const showTeamAdmin = isHeadAdmin(profile);
   const inAdminArea = location.pathname.startsWith('/admin');
 
   return (
@@ -53,9 +63,9 @@ export default function Layout() {
                 >
                   Activity
                 </NavLink>
-                {isAdmin ? (
+                {showAdmin ? (
                   <NavLink
-                    to="/admin/workshops"
+                    to={firstAdminRoute(profile)}
                     className={() =>
                       inAdminArea ? 'nav-link active' : 'nav-link'
                     }
@@ -86,32 +96,48 @@ export default function Layout() {
       </header>
 
       <main className="main">
-        {isAdmin && inAdminArea ? (
+        {showAdmin && inAdminArea ? (
           <nav
             className="nav"
             aria-label="Admin sections"
             style={{ marginBottom: '20px' }}
           >
-            <NavLink
-              to="/admin/workshops"
-              className={() =>
-                location.pathname.startsWith('/admin/workshops')
-                  ? 'nav-link active'
-                  : 'nav-link'
-              }
-            >
-              Workshops
-            </NavLink>
-            <NavLink
-              to="/admin/events"
-              className={() =>
-                location.pathname.startsWith('/admin/events')
-                  ? 'nav-link active'
-                  : 'nav-link'
-              }
-            >
-              Events
-            </NavLink>
+            {showWorkshopsAdmin ? (
+              <NavLink
+                to="/admin/workshops"
+                className={() =>
+                  location.pathname.startsWith('/admin/workshops')
+                    ? 'nav-link active'
+                    : 'nav-link'
+                }
+              >
+                Workshops
+              </NavLink>
+            ) : null}
+            {showEventsAdmin ? (
+              <NavLink
+                to="/admin/events"
+                className={() =>
+                  location.pathname.startsWith('/admin/events')
+                    ? 'nav-link active'
+                    : 'nav-link'
+                }
+              >
+                Events
+              </NavLink>
+            ) : null}
+            {showTeamAdmin ? (
+              <NavLink
+                to="/admin/team"
+                className={() =>
+                  location.pathname.startsWith('/admin/team')
+                    ? 'nav-link active'
+                    : 'nav-link'
+                }
+              >
+                Team
+              </NavLink>
+            ) : null}
           </nav>
         ) : null}
         {authError ? (

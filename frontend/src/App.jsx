@@ -2,10 +2,12 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import AuthPanel from './components/AuthPanel.jsx';
 import Layout from './components/Layout.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { hasAnyPermission, isHeadAdmin } from './lib/permissions.js';
 import ActivityPage from './pages/ActivityPage.jsx';
 import AdminEventApplicantsPage from './pages/AdminEventApplicantsPage.jsx';
 import AdminEventJudgingPage from './pages/AdminEventJudgingPage.jsx';
 import AdminEventsPage from './pages/AdminEventsPage.jsx';
+import AdminTeamPage from './pages/AdminTeamPage.jsx';
 import AdminWorkshopBookingsPage from './pages/AdminWorkshopBookingsPage.jsx';
 import AdminWorkshopsPage from './pages/AdminWorkshopsPage.jsx';
 import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
@@ -100,7 +102,7 @@ function RequireStudent({ children }) {
   return children;
 }
 
-function RequireAdmin({ children }) {
+function AccessGate({ check, message, children }) {
   const {
     user,
     authLoading,
@@ -130,8 +132,8 @@ function RequireAdmin({ children }) {
   if (!user) {
     return (
       <AuthPanel
-        title="Admin sign-in required"
-        subtitle="Sign in with an admin account to continue."
+        title="Team sign-in required"
+        subtitle="Sign in with an authorised team account to continue."
       />
     );
   }
@@ -158,18 +160,18 @@ function RequireAdmin({ children }) {
     );
   }
 
-  if (profile?.role !== 'admin') {
+  if (!check(profile)) {
     return (
       <section className="card" role="alert">
         <div className="card-header">
-          <h1 className="card-title">Admin access required</h1>
+          <h1 className="card-title">Access denied</h1>
           <span className="status-badge status-error">
             <span className="status-dot" aria-hidden="true" />
             403
           </span>
         </div>
         <div className="card-body">
-          <p>You do not have permission to view this page.</p>
+          <p>{message}</p>
         </div>
         <div className="card-footer">
           <Link to="/" className="btn">
@@ -181,6 +183,28 @@ function RequireAdmin({ children }) {
   }
 
   return children;
+}
+
+function RequirePermission({ permissions, children }) {
+  return (
+    <AccessGate
+      check={(profile) => hasAnyPermission(profile, permissions)}
+      message="You do not have permission to view this section."
+    >
+      {children}
+    </AccessGate>
+  );
+}
+
+function RequireAdmin({ children }) {
+  return (
+    <AccessGate
+      check={isHeadAdmin}
+      message="Only the head admin can manage team roles."
+    >
+      {children}
+    </AccessGate>
+  );
 }
 
 function ConfigErrorScreen({ message }) {
@@ -265,40 +289,54 @@ function AppRoutes() {
         <Route
           path="/admin/workshops"
           element={
-            <RequireAdmin>
+            <RequirePermission
+              permissions={['manage_workshops', 'manage_bookings']}
+            >
               <AdminWorkshopsPage />
-            </RequireAdmin>
+            </RequirePermission>
           }
         />
         <Route
           path="/admin/workshops/:workshopId/bookings"
           element={
-            <RequireAdmin>
+            <RequirePermission permissions={['manage_bookings']}>
               <AdminWorkshopBookingsPage />
-            </RequireAdmin>
+            </RequirePermission>
           }
         />
         <Route
           path="/admin/events"
           element={
-            <RequireAdmin>
+            <RequirePermission
+              permissions={['manage_events', 'judge_entries', 'publish_results']}
+            >
               <AdminEventsPage />
-            </RequireAdmin>
+            </RequirePermission>
           }
         />
         <Route
           path="/admin/events/:eventId/applicants"
           element={
-            <RequireAdmin>
+            <RequirePermission permissions={['manage_events']}>
               <AdminEventApplicantsPage />
-            </RequireAdmin>
+            </RequirePermission>
           }
         />
         <Route
           path="/admin/events/:eventId/judging"
           element={
-            <RequireAdmin>
+            <RequirePermission
+              permissions={['judge_entries', 'publish_results']}
+            >
               <AdminEventJudgingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/admin/team"
+          element={
+            <RequireAdmin>
+              <AdminTeamPage />
             </RequireAdmin>
           }
         />
