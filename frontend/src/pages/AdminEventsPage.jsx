@@ -6,6 +6,7 @@ import {
   listAdminEvents,
   updateAdminEvent,
 } from '../lib/api.js';
+import { hasAnyPermission, hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime, isoToIstInput } from '../lib/time.js';
 import { validateEventForm } from '../lib/validation.js';
 import '../styles/workshops.css';
@@ -25,7 +26,12 @@ const PHASE_BADGE = {
 };
 
 export default function AdminEventsPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, profile } = useAuth();
+  const canManageEvents = hasPermission(profile, 'manage_events');
+  const canJudgeOrPublish = hasAnyPermission(profile, [
+    'judge_entries',
+    'publish_results',
+  ]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -176,9 +182,11 @@ export default function AdminEventsPage() {
             publish results. All times are in IST.
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          New event
-        </button>
+        {canManageEvents ? (
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            New event
+          </button>
+        ) : null}
       </div>
 
       {submitSuccess ? (
@@ -187,7 +195,7 @@ export default function AdminEventsPage() {
         </div>
       ) : null}
 
-      {formOpen ? (
+      {canManageEvents && formOpen ? (
         <form className="card" onSubmit={handleSubmit} noValidate>
           <div className="card-header">
             <h2 className="card-title">
@@ -399,25 +407,31 @@ export default function AdminEventsPage() {
                     </td>
                     <td>
                       <div className="btn-row">
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => openEdit(eventItem)}
-                        >
-                          Edit
-                        </button>
-                        <Link
-                          to={`/admin/events/${eventItem.id}/applicants`}
-                          className="btn btn-sm"
-                        >
-                          Applicants
-                        </Link>
-                        <Link
-                          to={`/admin/events/${eventItem.id}/judging`}
-                          className="btn btn-sm"
-                        >
-                          Judging
-                        </Link>
+                        {canManageEvents ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => openEdit(eventItem)}
+                          >
+                            Edit
+                          </button>
+                        ) : null}
+                        {canManageEvents ? (
+                          <Link
+                            to={`/admin/events/${eventItem.id}/applicants`}
+                            className="btn btn-sm"
+                          >
+                            Applicants
+                          </Link>
+                        ) : null}
+                        {canJudgeOrPublish ? (
+                          <Link
+                            to={`/admin/events/${eventItem.id}/judging`}
+                            className="btn btn-sm"
+                          >
+                            Judging
+                          </Link>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

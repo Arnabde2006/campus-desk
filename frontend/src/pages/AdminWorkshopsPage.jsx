@@ -7,6 +7,7 @@ import {
   listAdminWorkshops,
   updateAdminWorkshop,
 } from '../lib/api.js';
+import { hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime, isoToIstInput } from '../lib/time.js';
 import { validateWorkshopForm } from '../lib/validation.js';
 import '../styles/workshops.css';
@@ -22,7 +23,9 @@ const EMPTY_FORM = {
 };
 
 export default function AdminWorkshopsPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, profile } = useAuth();
+  const canManageWorkshops = hasPermission(profile, 'manage_workshops');
+  const canManageBookings = hasPermission(profile, 'manage_bookings');
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -200,13 +203,15 @@ export default function AdminWorkshopsPage() {
             All times are entered and shown in IST.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreate}
-        >
-          New workshop
-        </button>
+        {canManageWorkshops ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={openCreate}
+          >
+            New workshop
+          </button>
+        ) : null}
       </div>
 
       {submitSuccess ? (
@@ -215,7 +220,7 @@ export default function AdminWorkshopsPage() {
         </div>
       ) : null}
 
-      {formOpen ? (
+      {canManageWorkshops && formOpen ? (
         <form className="card" onSubmit={handleSubmit} noValidate>
           <div className="card-header">
             <h2 className="card-title">
@@ -497,19 +502,23 @@ export default function AdminWorkshopsPage() {
                   </td>
                   <td>
                     <div className="btn-row">
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => openEdit(workshop)}
-                      >
-                        Edit
-                      </button>
-                      <Link
-                        to={`/admin/workshops/${workshop.id}/bookings`}
-                        className="btn btn-sm"
-                      >
-                        Bookings
-                      </Link>
+                      {canManageWorkshops ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => openEdit(workshop)}
+                        >
+                          Edit
+                        </button>
+                      ) : null}
+                      {canManageBookings ? (
+                        <Link
+                          to={`/admin/workshops/${workshop.id}/bookings`}
+                          className="btn btn-sm"
+                        >
+                          Bookings
+                        </Link>
+                      ) : null}
                     </div>
                   </td>
                 </tr>

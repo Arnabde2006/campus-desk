@@ -7,13 +7,16 @@ import {
   publishEventResults,
   upsertSubmissionScore,
 } from '../lib/api.js';
+import { hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime } from '../lib/time.js';
 import { validateScoreInput } from '../lib/validation.js';
 import '../styles/workshops.css';
 
 export default function AdminEventJudgingPage() {
   const { eventId } = useParams();
-  const { accessToken } = useAuth();
+  const { accessToken, profile } = useAuth();
+  const canJudge = hasPermission(profile, 'judge_entries');
+  const canPublish = hasPermission(profile, 'publish_results');
 
   const [eventData, setEventData] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -190,37 +193,39 @@ export default function AdminEventJudgingPage() {
             </p>
           </div>
           {!published ? (
-            confirmPublish ? (
-              <div className="btn-row" role="group" aria-label="Confirm publish">
+            canPublish ? (
+              confirmPublish ? (
+                <div className="btn-row" role="group" aria-label="Confirm publish">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={publishing}
+                    onClick={handlePublish}
+                  >
+                    {publishing ? 'Publishing...' : 'Confirm publish'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={publishing}
+                    onClick={() => setConfirmPublish(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={publishing}
-                  onClick={handlePublish}
+                  onClick={() => {
+                    setNotice(null);
+                    setConfirmPublish(true);
+                  }}
                 >
-                  {publishing ? 'Publishing...' : 'Confirm publish'}
+                  Publish results
                 </button>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={publishing}
-                  onClick={() => setConfirmPublish(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setNotice(null);
-                  setConfirmPublish(true);
-                }}
-              >
-                Publish results
-              </button>
-            )
+              )
+            ) : null
           ) : (
             <span className="status-badge status-ok">
               <span className="status-dot" aria-hidden="true" />
@@ -264,8 +269,8 @@ export default function AdminEventJudgingPage() {
                 <th>Entry</th>
                 {published ? <th>Student</th> : null}
                 <th>Caption</th>
-                <th>File</th>
-                <th>{published ? 'Scores' : 'Your score (0-10)'}</th>
+                {canJudge ? <th>File</th> : null}
+                <th>{published ? 'Scores' : canJudge ? 'Your score (0-10)' : 'Score status'}</th>
               </tr>
             </thead>
             <tbody>
@@ -288,16 +293,18 @@ export default function AdminEventJudgingPage() {
                       <span style={{ color: 'var(--ink-muted)' }}>No caption</span>
                     )}
                   </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={openingId === entry.submission_id}
-                      onClick={() => handleViewFile(entry.submission_id)}
-                    >
-                      {openingId === entry.submission_id ? 'Opening...' : 'View file'}
-                    </button>
-                  </td>
+                  {canJudge ? (
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={openingId === entry.submission_id}
+                        onClick={() => handleViewFile(entry.submission_id)}
+                      >
+                        {openingId === entry.submission_id ? 'Opening...' : 'View file'}
+                      </button>
+                    </td>
+                  ) : null}
                   <td>
                     {published ? (
                       <div className="mono">
@@ -313,7 +320,7 @@ export default function AdminEventJudgingPage() {
                           {entry.score_count} total)
                         </div>
                       </div>
-                    ) : (
+                    ) : canJudge ? (
                       <div className="btn-row">
                         <input
                           type="number"
@@ -344,6 +351,10 @@ export default function AdminEventJudgingPage() {
                           {entry.score_count} judge(s)
                         </span>
                       </div>
+                    ) : (
+                      <span className="cell-sub mono">
+                        {entry.score_count} judge(s)
+                      </span>
                     )}
                   </td>
                 </tr>
