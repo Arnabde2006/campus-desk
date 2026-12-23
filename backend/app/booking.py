@@ -31,7 +31,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 import psycopg
 
-from app.auth import AuthenticatedUser, require_admin, require_complete_profile
+from app.auth import AuthenticatedUser, require_complete_profile, require_permission
 from app.db import get_connection
 from app.errors import AppError
 
@@ -532,7 +532,7 @@ def cancel_booking_route(
 @router.post("/admin/bookings/{booking_id}/approve")
 def approve_booking_route(
     booking_id: UUID,
-    user: AuthenticatedUser = Depends(require_admin),
+    user: AuthenticatedUser = Depends(require_permission("manage_bookings")),
 ) -> dict[str, object]:
     return approve_booking(booking_id=booking_id, admin_id=user.id)
 
@@ -540,6 +540,6 @@ def approve_booking_route(
 @router.post("/admin/bookings/{booking_id}/reject")
 def reject_booking_route(
     booking_id: UUID,
-    user: AuthenticatedUser = Depends(require_admin),
+    user: AuthenticatedUser = Depends(require_permission("manage_bookings")),
 ) -> dict[str, object]:
     return reject_booking(booking_id=booking_id, admin_id=user.id)

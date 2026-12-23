@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, status
 import psycopg
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from app.auth import AuthenticatedUser, require_admin, require_complete_profile
+from app.auth import AuthenticatedUser, require_complete_profile, require_permission
 from app.booking import promote_waitlist
 from app.db import get_connection
 from app.errors import AppError
@@ -332,7 +332,9 @@ def get_student_workshop(
 # ---------------------------------------------------------------------------
 @router.get("/admin/workshops")
 def list_admin_workshops(
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(
+        require_permission("manage_workshops", "manage_bookings")
+    ),
 ) -> list[dict[str, Any]]:
     try:
         with get_connection() as conn:
@@ -371,7 +373,7 @@ def list_admin_workshops(
 @router.post("/admin/workshops", status_code=status.HTTP_201_CREATED)
 def create_admin_workshop(
     payload: WorkshopCreate,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_workshops")),
 ) -> dict[str, Any]:
     if payload.booking_closes_at > payload.starts_at:
         raise AppError(
@@ -431,7 +433,7 @@ def create_admin_workshop(
 def update_admin_workshop(
     workshop_id: UUID,
     payload: WorkshopUpdate,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_workshops")),
 ) -> dict[str, Any]:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
@@ -573,7 +575,7 @@ def update_admin_workshop(
 @router.get("/admin/workshops/{workshop_id}/bookings")
 def list_admin_workshop_bookings(
     workshop_id: UUID,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_bookings")),
 ) -> dict[str, Any]:
     try:
         with get_connection() as conn:

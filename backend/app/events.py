@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, status
 import psycopg
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from app.auth import AuthenticatedUser, require_admin, require_complete_profile
+from app.auth import AuthenticatedUser, require_complete_profile, require_permission
 from app.db import get_connection
 from app.errors import AppError
 from app.storage import (
@@ -636,7 +636,9 @@ def get_own_submission_file_url(
 # ---------------------------------------------------------------------------
 @router.get("/admin/events")
 def list_admin_events(
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(
+        require_permission("manage_events", "judge_entries", "publish_results")
+    ),
 ) -> list[dict[str, Any]]:
     now_utc = datetime.now(timezone.utc)
     try:
@@ -676,7 +678,7 @@ def list_admin_events(
 @router.post("/admin/events", status_code=status.HTTP_201_CREATED)
 def create_admin_event(
     payload: EventCreate,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_events")),
 ) -> dict[str, Any]:
     if payload.submissions_open_at >= payload.submissions_close_at:
         raise AppError(
@@ -726,7 +728,7 @@ def create_admin_event(
 def update_admin_event(
     event_id: UUID,
     payload: EventUpdate,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_events")),
 ) -> dict[str, Any]:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
@@ -826,7 +828,7 @@ def update_admin_event(
 @router.get("/admin/events/{event_id}/applicants")
 def list_admin_event_applicants(
     event_id: UUID,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("manage_events")),
 ) -> dict[str, Any]:
     now_utc = datetime.now(timezone.utc)
     try:
@@ -904,7 +906,9 @@ def list_admin_event_applicants(
 @router.get("/admin/events/{event_id}/judging")
 def get_admin_event_judging(
     event_id: UUID,
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(
+        require_permission("judge_entries", "publish_results")
+    ),
 ) -> dict[str, Any]:
     now_utc = datetime.now(timezone.utc)
     try:
@@ -1047,7 +1051,7 @@ def get_admin_event_judging(
 @router.get("/admin/submissions/{submission_id}/file-url")
 def get_admin_submission_file_url(
     submission_id: UUID,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("judge_entries")),
 ) -> dict[str, object]:
     try:
         with get_connection() as conn:
@@ -1071,7 +1075,7 @@ def get_admin_submission_file_url(
 def upsert_submission_score(
     submission_id: UUID,
     payload: ScoreUpsertRequest,
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("judge_entries")),
 ) -> dict[str, object]:
     try:
         with get_connection() as conn:
@@ -1137,7 +1141,7 @@ def upsert_submission_score(
 @router.post("/admin/events/{event_id}/publish")
 def publish_event_results(
     event_id: UUID,
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("publish_results")),
 ) -> dict[str, object]:
     try:
         with get_connection() as conn:
