@@ -10,6 +10,7 @@ from app.db import check_database
 from app.errors import AppError, register_error_handlers
 from app.events import router as events_router
 from app.profiles import router as profiles_router
+from app.team import router as team_router
 from app.workshops import router as workshops_router
 
 logging.basicConfig(level=logging.INFO)
@@ -29,6 +30,7 @@ app.include_router(activity_router)
 app.include_router(workshops_router)
 app.include_router(booking_router)
 app.include_router(events_router)
+app.include_router(team_router)
 
 
 @app.get("/api/health")
