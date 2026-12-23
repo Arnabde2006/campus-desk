@@ -135,3 +135,84 @@ export function validateWorkshopForm(values, { minSeats = 1, approvalLocked = fa
     data: cleaned,
   };
 }
+
+export const MAX_SUBMISSION_BYTES = 2 * 1024 * 1024;
+export const ALLOWED_SUBMISSION_TYPES = [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+];
+
+export function validateEventForm(values, { datesLocked = false } = {}) {
+  const errors = {};
+  const cleaned = {};
+
+  const title = String(values.title || '').trim();
+  if (title.length < 2 || title.length > 120) {
+    errors.title = 'Title must be between 2 and 120 characters.';
+  } else {
+    cleaned.title = title;
+  }
+
+  const rules = String(values.rules || '').trim();
+  if (rules.length > 4000) {
+    errors.rules = 'Rules cannot exceed 4000 characters.';
+  } else {
+    cleaned.rules = rules;
+  }
+
+  if (!datesLocked) {
+    const openIso = istInputToIso(values.submissions_open_at);
+    if (!openIso) {
+      errors.submissions_open_at = 'Enter a valid open date and time (IST).';
+    } else {
+      cleaned.submissions_open_at = openIso;
+    }
+
+    const closeIso = istInputToIso(values.submissions_close_at);
+    if (!closeIso) {
+      errors.submissions_close_at = 'Enter a valid close date and time (IST).';
+    } else {
+      cleaned.submissions_close_at = closeIso;
+    }
+
+    if (openIso && closeIso && new Date(openIso) >= new Date(closeIso)) {
+      errors.submissions_close_at = 'Close time must be after the open time.';
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    data: cleaned,
+  };
+}
+
+export function validateSubmissionFile(file) {
+  if (!file) {
+    return 'Choose a file to upload.';
+  }
+  if (!ALLOWED_SUBMISSION_TYPES.includes(file.type)) {
+    return 'Only PDF, PNG, JPG, and WebP files are allowed.';
+  }
+  if (file.size <= 0) {
+    return 'The selected file is empty.';
+  }
+  if (file.size > MAX_SUBMISSION_BYTES) {
+    return 'File size must be 2 MB or less.';
+  }
+  return null;
+}
+
+export function validateScoreInput(rawValue) {
+  const trimmed = String(rawValue ?? '').trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Enter a score between 0 and 10.' };
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0 || num > 10) {
+    return { valid: false, error: 'Score must be between 0 and 10.' };
+  }
+  return { valid: true, value: Math.round(num * 100) / 100, error: null };
+}

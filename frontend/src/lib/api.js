@@ -138,3 +138,145 @@ export function rejectAdminBooking(accessToken, bookingId) {
     accessToken,
   });
 }
+
+// Student activity
+export function getMyActivity(accessToken, signal) {
+  return request('/api/me/activity', { method: 'GET', accessToken, signal });
+}
+
+// Student events & submissions
+export function listEvents(accessToken, signal) {
+  return request('/api/events', { method: 'GET', accessToken, signal });
+}
+
+export function getEvent(accessToken, eventId, signal) {
+  return request(`/api/events/${eventId}`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function applyToEvent(accessToken, eventId) {
+  return request(`/api/events/${eventId}/apply`, {
+    method: 'POST',
+    accessToken,
+  });
+}
+
+export function requestSubmissionUploadUrl(accessToken, eventId, data) {
+  return request(`/api/events/${eventId}/submission/upload-url`, {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export async function uploadFileToSignedUrl(signedUrl, file) {
+  let response;
+  try {
+    response = await fetch(signedUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': file.type,
+      },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'upload_network_error',
+      'File upload failed due to a network error. Please try again.'
+    );
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      'upload_failed',
+      `File upload failed (HTTP ${response.status}). Check file type (PDF/PNG/JPG/WebP) and size (max 2 MB).`
+    );
+  }
+}
+
+export function finalizeSubmission(accessToken, eventId, data) {
+  return request(`/api/events/${eventId}/submission`, {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export function getOwnSubmissionFileUrl(accessToken, eventId) {
+  return request(`/api/events/${eventId}/submission/file-url`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function getEventResults(accessToken, eventId, signal) {
+  return request(`/api/events/${eventId}/results`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+// Admin events, applicants, judging & publishing
+export function listAdminEvents(accessToken, signal) {
+  return request('/api/admin/events', { method: 'GET', accessToken, signal });
+}
+
+export function createAdminEvent(accessToken, data) {
+  return request('/api/admin/events', {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export function updateAdminEvent(accessToken, eventId, data) {
+  return request(`/api/admin/events/${eventId}`, {
+    method: 'PATCH',
+    accessToken,
+    body: data,
+  });
+}
+
+export function listAdminEventApplicants(accessToken, eventId, signal) {
+  return request(`/api/admin/events/${eventId}/applicants`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function getAdminEventJudging(accessToken, eventId, signal) {
+  return request(`/api/admin/events/${eventId}/judging`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function getAdminSubmissionFileUrl(accessToken, submissionId) {
+  return request(`/api/admin/submissions/${submissionId}/file-url`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function upsertSubmissionScore(accessToken, submissionId, score) {
+  return request(`/api/admin/submissions/${submissionId}/score`, {
+    method: 'PUT',
+    accessToken,
+    body: { score },
+  });
+}
+
+export function publishEventResults(accessToken, eventId) {
+  return request(`/api/admin/events/${eventId}/publish`, {
+    method: 'POST',
+    accessToken,
+  });
+}
