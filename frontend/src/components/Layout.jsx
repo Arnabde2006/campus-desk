@@ -1,10 +1,12 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './Layout.css';
 
 export default function Layout() {
   const { user, profile, signOut, signingOut, authError } = useAuth();
+  const location = useLocation();
   const isAdmin = profile?.role === 'admin';
+  const inAdminArea = location.pathname.startsWith('/admin');
 
   return (
     <div className="shell">
@@ -35,11 +37,27 @@ export default function Layout() {
                 >
                   Workshops
                 </NavLink>
+                <NavLink
+                  to="/events"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Events
+                </NavLink>
+                <NavLink
+                  to="/activity"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Activity
+                </NavLink>
                 {isAdmin ? (
                   <NavLink
                     to="/admin/workshops"
-                    className={({ isActive }) =>
-                      isActive ? 'nav-link active' : 'nav-link'
+                    className={() =>
+                      inAdminArea ? 'nav-link active' : 'nav-link'
                     }
                   >
                     Admin
@@ -68,6 +86,34 @@ export default function Layout() {
       </header>
 
       <main className="main">
+        {isAdmin && inAdminArea ? (
+          <nav
+            className="nav"
+            aria-label="Admin sections"
+            style={{ marginBottom: '20px' }}
+          >
+            <NavLink
+              to="/admin/workshops"
+              className={() =>
+                location.pathname.startsWith('/admin/workshops')
+                  ? 'nav-link active'
+                  : 'nav-link'
+              }
+            >
+              Workshops
+            </NavLink>
+            <NavLink
+              to="/admin/events"
+              className={() =>
+                location.pathname.startsWith('/admin/events')
+                  ? 'nav-link active'
+                  : 'nav-link'
+              }
+            >
+              Events
+            </NavLink>
+          </nav>
+        ) : null}
         {authError ? (
           <div className="banner banner-error" role="alert">
             {authError}

@@ -1,9 +1,15 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import ActivityPage from './pages/ActivityPage.jsx';
+import AdminEventApplicantsPage from './pages/AdminEventApplicantsPage.jsx';
+import AdminEventJudgingPage from './pages/AdminEventJudgingPage.jsx';
+import AdminEventsPage from './pages/AdminEventsPage.jsx';
 import AdminWorkshopBookingsPage from './pages/AdminWorkshopBookingsPage.jsx';
 import AdminWorkshopsPage from './pages/AdminWorkshopsPage.jsx';
 import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
+import EventDetailPage from './pages/EventDetailPage.jsx';
+import EventsPage from './pages/EventsPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import PrivacyPage from './pages/PrivacyPage.jsx';
@@ -264,6 +270,30 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/events"
+          element={
+            <RequireStudent>
+              <EventsPage />
+            </RequireStudent>
+          }
+        />
+        <Route
+          path="/events/:eventId"
+          element={
+            <RequireStudent>
+              <EventDetailPage />
+            </RequireStudent>
+          }
+        />
+        <Route
+          path="/activity"
+          element={
+            <RequireStudent>
+              <ActivityPage />
+            </RequireStudent>
+          }
+        />
+        <Route
           path="/admin/workshops"
           element={
             <RequireAdmin>
@@ -276,6 +306,30 @@ function AppRoutes() {
           element={
             <RequireAdmin>
               <AdminWorkshopBookingsPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/events"
+          element={
+            <RequireAdmin>
+              <AdminEventsPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/events/:eventId/applicants"
+          element={
+            <RequireAdmin>
+              <AdminEventApplicantsPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/events/:eventId/judging"
+          element={
+            <RequireAdmin>
+              <AdminEventJudgingPage />
             </RequireAdmin>
           }
         />

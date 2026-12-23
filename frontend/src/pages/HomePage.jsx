@@ -91,8 +91,11 @@ export default function HomePage() {
                 <Link to="/workshops" className="btn btn-primary">
                   Browse workshops
                 </Link>
-                <Link to="/profile" className="btn">
-                  Manage profile
+                <Link to="/events" className="btn">
+                  Browse events
+                </Link>
+                <Link to="/activity" className="btn">
+                  My activity
                 </Link>
               </div>
             </div>
@@ -131,8 +134,8 @@ export default function HomePage() {
         <article className="feature-item">
           <h2>Event submissions</h2>
           <p>
-            Team and student submissions with judging scores will open here in a
-            later update.
+            Apply before submissions open, upload entries for blind judging, and
+            check published results.
           </p>
         </article>
       </section>
