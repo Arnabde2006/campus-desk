@@ -64,7 +64,7 @@ campus-desk/
 
 ## 1. Set Up Supabase Database & Google Auth
 
-1. Open your Supabase project dashboard and run `supabase/schema.sql` in **SQL Editor**.
+1. Open your Supabase project dashboard and run `supabase/schema.sql` in **SQL Editor**, then run `supabase/migrations/20261223_add_team_roles.sql` (safe to run multiple times).
 2. Confirm all seven tables exist with Row Level Security enabled and no public policies.
 3. Go to **Authentication -> Sign In / Providers -> Google**, enable Google, and paste your Google OAuth Client ID and Client Secret.
 4. Under **Authentication -> Sign In / Providers -> Email**, keep Email enabled with **Confirm email** turned **off** (no email-sending flow is used; passwords go strictly to Supabase Auth and never to our backend).
@@ -140,7 +140,14 @@ Key endpoints:
 - `GET /api/admin/events/{event_id}/judging` — strictly blind before publishing (no name, email, roll number, student ID, `file_path`, or original filename).
 - `GET /api/admin/submissions/{submission_id}/file-url` — short-lived signed URL (5 min) for judges.
 - `PUT /api/admin/submissions/{submission_id}/score` — upsert `0`–`10` score (locked once results are published).
-- `POST /api/admin/events/{event_id}/publish` — allowed only after `submissions_close_at` and when every submission has at least one score.
+- `POST /api/admin/events/{event_id}/publish` — `publish_results` permission required; allowed only after `submissions_close_at` and when every submission has at least one score.
+- `GET /api/admin/team` — head `admin` only; lists coordinators and permissions.
+- `GET /api/admin/team/lookup?email=...` — head `admin` only; returns `name` and `roll_no` of a completed student profile to confirm before adding.
+- `POST /api/admin/team/coordinators`, `PATCH /api/admin/team/coordinators/{user_id}`, `DELETE /api/admin/team/coordinators/{user_id}` — head `admin` only; promotes, updates, or removes coordinators. Nobody can create or modify an `admin` from the site.
+
+Team roles: `student`, `coordinator` (with granular permissions: `manage_workshops`, `manage_bookings`, `manage_events`, `judge_entries`, `publish_results`), and `admin` (head, implicitly has all permissions). Role and permissions are read from PostgreSQL on every request.
+
+Note: `pytest` automatically applies `supabase/migrations/*.sql` to `TEST_DATABASE_URL` only (never to `DATABASE_URL`).
 
 All timestamps are stored as `timestamptz` (UTC) and entered/displayed in IST (`Asia/Kolkata`).
 
@@ -172,7 +179,11 @@ Routes:
 - `/workshops` — student workshops list (requires sign-in and complete profile; upcoming plus past booked).
 - `/workshops/:workshopId` — workshop detail view with one status-aware action button (hits `501` stubs).
 - `/admin/workshops` — admin workshop table and create/edit form (requires DB `role = 'admin'`).
-- `/admin/workshops/:workshopId/bookings` — admin bookings table with student details and Approve/Reject buttons (hit `501` stubs).
+- `/admin/workshops/:workshopId/bookings` — admin bookings table with student details and Approve/Reject buttons (`manage_bookings`).
+- `/admin/events` — admin events table and create/edit form (`manage_events`, `judge_entries`, or `publish_results`).
+- `/admin/events/:eventId/applicants` — event applicants table (`manage_events` only).
+- `/admin/events/:eventId/judging` — blind judging and publish page (`judge_entries` or `publish_results`).
+- `/admin/team` — head-admin team management page (`admin` only; warns when assigning both `manage_events` and `judge_entries`).
 - `/profile` — complete or edit student profile (requires sign-in).
 - `/privacy` — public privacy notice linked in the footer.
 - `/auth/callback` — handles Google OAuth PKCE redirect.
