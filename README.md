@@ -2,7 +2,7 @@
 
 Web app for college workshop seat booking and event submissions.
 
-Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profiles, the public `/privacy` page, and workshops (student viewing + admin CRUD/bookings view). Booking actions (`book_seat`, `cancel_booking`, `approve_booking`, `reject_booking`) are wired stubs returning `501 not_implemented`. Events, submissions, and QR check-in are not implemented yet.
+Current scope covers the project foundation, PostgreSQL schema, Google login via Supabase Auth, student profiles, the public `/privacy` page, workshops with full booking logic, events with private signed-URL submissions and blind judging, results publishing, and My Activity. QR check-in is not implemented yet.
 
 ## Stack
 
@@ -71,6 +71,10 @@ campus-desk/
    - Local development: `http://localhost:5173/auth/callback`
    - Production: `https://<your-vercel-domain>/auth/callback`
 5. Set **Site URL** to your production domain (or `http://localhost:5173` during local-only testing).
+6. Go to **Storage -> Buckets -> New bucket** and create a **private** bucket named `submissions` with:
+   - File size limit: `2 MB`
+   - Allowed MIME types: `application/pdf`, `image/png`, `image/jpeg`, `image/webp`
+   - No public policies (the backend creates short-lived signed upload and view URLs using `SUPABASE_SECRET_KEY`).
 
 ## 2. Configure Environment Variables
 
@@ -84,6 +88,7 @@ Fill in all four active variables:
 
 - `DATABASE_URL`: Supabase **Transaction Pooler** connection string (port `6543`). Prepared statements are disabled in `backend/app/db.py` (`prepare_threshold=None`) for serverless safety.
 - `SUPABASE_URL`: Your Supabase project URL (`https://<project-ref>.supabase.co`), used by the backend to fetch and cache JWKS from `/auth/v1/.well-known/jwks.json`.
+- `SUPABASE_SECRET_KEY`: Backend-only key used for Supabase Storage signed upload/view URLs and object verification. If unset, only storage endpoints return `503`; health, login, and workshops keep working.
 - `VITE_SUPABASE_URL`: Same Supabase project URL, read by Vite via `envDir: '..'`.
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: Your Supabase publishable (`anon`) key.
 
@@ -120,8 +125,21 @@ Key endpoints:
 - `POST /api/admin/workshops` — admin DB role required; creates a workshop (no delete route).
 - `PATCH /api/admin/workshops/{workshop_id}` — admin DB role required; edits a workshop (`seats_total >= seats_taken`; `approval_mode` locked once bookings exist).
 - `GET /api/admin/workshops/{workshop_id}/bookings` — admin DB role required; lists bookings joined with student details.
-- `POST /api/admin/bookings/{booking_id}/approve` — admin stub (`501 not_implemented`).
-- `POST /api/admin/bookings/{booking_id}/reject` — admin stub (`501 not_implemented`).
+- `POST /api/admin/bookings/{booking_id}/approve` — admin; approves a `pending` or `waitlisted` booking if a seat is free.
+- `POST /api/admin/bookings/{booking_id}/reject` — admin; rejects a booking (frees seat and promotes waitlist if `confirmed` in `auto` mode).
+- `GET /api/me/activity` — complete profile required; returns student bookings and event applications.
+- `GET /api/events` / `GET /api/events/{event_id}` — complete profile required; lists/shows events and the student's application/submission status.
+- `POST /api/events/{event_id}/apply` — allowed only before `submissions_open_at`.
+- `POST /api/events/{event_id}/submission/upload-url` — applicant only, between open and close; generates an opaque random path (max `2 MB`, PDF/PNG/JPG/WebP, no upsert).
+- `POST /api/events/{event_id}/submission` — finalises submission after verifying path ownership plus stored size and MIME type; deletes rejected/replaced files best-effort.
+- `GET /api/events/{event_id}/submission/file-url` — short-lived signed URL for the student's own file.
+- `GET /api/events/{event_id}/results` — hidden until published; returns student's average + `RANK()` and top 3 (with tied ranks included).
+- `GET/POST /api/admin/events`, `PATCH /api/admin/events/{event_id}` — admin event management (dates locked once published; no delete route).
+- `GET /api/admin/events/{event_id}/applicants` — admin applicants list with student details.
+- `GET /api/admin/events/{event_id}/judging` — strictly blind before publishing (no name, email, roll number, student ID, `file_path`, or original filename).
+- `GET /api/admin/submissions/{submission_id}/file-url` — short-lived signed URL (5 min) for judges.
+- `PUT /api/admin/submissions/{submission_id}/score` — upsert `0`–`10` score (locked once results are published).
+- `POST /api/admin/events/{event_id}/publish` — allowed only after `submissions_close_at` and when every submission has at least one score.
 
 All timestamps are stored as `timestamptz` (UTC) and entered/displayed in IST (`Asia/Kolkata`).
 
