@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthPanel from '../components/AuthPanel.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createProfile, updateProfile } from '../lib/api.js';
 import { validateProfileForm } from '../lib/validation.js';
@@ -15,6 +16,183 @@ const EMPTY_FORM = {
 
 const YEAR_OPTIONS = [1, 2, 3, 4, 5, 6];
 
+function hasEmailProvider(user) {
+  if (!user) return false;
+  if (user.app_metadata?.provider === 'email') return true;
+  if (
+    Array.isArray(user.app_metadata?.providers) &&
+    user.app_metadata.providers.includes('email')
+  ) {
+    return true;
+  }
+  if (
+    Array.isArray(user.identities) &&
+    user.identities.some((identity) => identity.provider === 'email')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function ChangePasswordCard({ changePassword }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  function clearError(name) {
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    const errors = {};
+    if (!currentPassword) {
+      errors.currentPassword = 'Enter your current password.';
+    }
+    if (newPassword.length < 8) {
+      errors.newPassword = 'New password must be at least 8 characters.';
+    } else if (currentPassword && newPassword === currentPassword) {
+      errors.newPassword = 'New password must be different from your current password.';
+    }
+    if (confirmPassword !== newPassword) {
+      errors.confirmPassword = 'Passwords do not match.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSaving(true);
+    try {
+      const result = await changePassword(currentPassword, newPassword);
+      if (!result.ok) {
+        setError(result.error || 'Could not update your password.');
+      } else {
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setSuccess('Password updated.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="card" onSubmit={handleSubmit} noValidate>
+      <div className="card-header">
+        <h2 className="card-title">Change password</h2>
+      </div>
+      <div className="card-body">
+        {error ? (
+          <div className="banner banner-error" role="alert">
+            {error}
+          </div>
+        ) : null}
+        {success ? (
+          <div className="banner banner-ok" role="status">
+            {success}
+          </div>
+        ) : null}
+
+        <div className="field-list">
+          <div className="field">
+            <label className="field-label" htmlFor="current-password">
+              Current password
+            </label>
+            <PasswordInput
+              id="current-password"
+              name="currentPassword"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => {
+                setCurrentPassword(e.target.value);
+                clearError('currentPassword');
+                setSuccess(null);
+              }}
+              disabled={saving}
+              required
+              hasError={Boolean(fieldErrors.currentPassword)}
+            />
+            {fieldErrors.currentPassword ? (
+              <span className="field-error">{fieldErrors.currentPassword}</span>
+            ) : null}
+          </div>
+
+          <div className="field-grid-2">
+            <div className="field">
+              <label className="field-label" htmlFor="new-password">
+                New password
+              </label>
+              <PasswordInput
+                id="new-password"
+                name="newPassword"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  clearError('newPassword');
+                  setSuccess(null);
+                }}
+                disabled={saving}
+                required
+                hasError={Boolean(fieldErrors.newPassword)}
+              />
+              <span className="field-hint">Minimum 8 characters.</span>
+              {fieldErrors.newPassword ? (
+                <span className="field-error">{fieldErrors.newPassword}</span>
+              ) : null}
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="confirm-new-password">
+                Confirm new password
+              </label>
+              <PasswordInput
+                id="confirm-new-password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  clearError('confirmPassword');
+                  setSuccess(null);
+                }}
+                disabled={saving}
+                required
+                hasError={Boolean(fieldErrors.confirmPassword)}
+              />
+              {fieldErrors.confirmPassword ? (
+                <span className="field-error">{fieldErrors.confirmPassword}</span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="card-footer">
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? 'Updating password...' : 'Update password'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function ProfilePage() {
   const {
     user,
@@ -25,8 +203,7 @@ export default function ProfilePage() {
     profileComplete,
     profileLoading,
     profileError,
-    signingIn,
-    signInWithGoogle,
+    changePassword,
     refreshProfile,
     applyProfileResult,
   } = useAuth();
@@ -223,7 +400,7 @@ export default function ProfilePage() {
             <div className="field-list">
               <div className="field">
                 <label className="field-label" htmlFor="profile-email">
-                  Email (from Google)
+                  Email
                 </label>
                 <input
                   id="profile-email"
@@ -372,6 +549,10 @@ export default function ProfilePage() {
           </div>
         </form>
       </section>
+
+      {hasEmailProvider(user) ? (
+        <ChangePasswordCard changePassword={changePassword} />
+      ) : null}
     </div>
   );
 }
