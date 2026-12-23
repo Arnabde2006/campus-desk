@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DEMO_ACCOUNTS } from '../lib/demoAccounts.js';
 import PasswordInput from './PasswordInput.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -253,6 +254,36 @@ export default function AuthPanel({
         >
           {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
         </button>
+
+        {mode === 'signin' ? (
+          <div className="demo-box" aria-label="Demo accounts for testing">
+            <h3 className="demo-box-title">Demo accounts for testing</h3>
+            <ul className="demo-list">
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email} className="demo-row">
+                  <div className="demo-info">
+                    <span className="demo-role">{account.role}</span>
+                    <span className="demo-cred mono">{account.email}</span>
+                    <span className="demo-cred mono">{account.password}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setEmail(account.email);
+                      setPassword(account.password);
+                      setFormError(null);
+                      setFieldErrors({});
+                    }}
+                  >
+                    Use
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import AuthPanel from '../components/AuthPanel.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createProfile, updateProfile } from '../lib/api.js';
+import { isDemoAccount } from '../lib/demoAccounts.js';
 import { validateProfileForm } from '../lib/validation.js';
 
 const EMPTY_FORM = {
@@ -550,7 +551,7 @@ export default function ProfilePage() {
         </form>
       </section>
 
-      {hasEmailProvider(user) ? (
+      {hasEmailProvider(user) && !isDemoAccount(user?.email || profileEmail) ? (
         <ChangePasswordCard changePassword={changePassword} />
       ) : null}
     </div>

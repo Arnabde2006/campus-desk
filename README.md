@@ -217,6 +217,14 @@ All API errors use one JSON shape with no stack traces or internal details:
 
 ## Verification Checklist
 
+### Demo accounts (test data only)
+
+The Sign in tab displays a **Demo accounts for testing** box with **Use** buttons that pre-fill the form without signing in (password change is hidden for these accounts):
+
+- **Admin**: `demoadmin@campusdesk.test` / `DemoAdmin@2026`
+- **Coordinator**: `democoordinator@campusdesk.test` / `DemoCoord@2026`
+- **Student**: `demostudent@campusdesk.test` / `DemoStudent@2026`
+
 - `GET /api/health` returns `200` with `database: "connected"`.
 - `GET /api/me` without a token, with a malformed token, or with an `HS256` token returns `401`.
 - Starting FastAPI without `DATABASE_URL` or `SUPABASE_URL` fails immediately naming the missing variable.
