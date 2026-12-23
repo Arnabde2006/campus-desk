@@ -19,6 +19,7 @@ REQUIRED_ENV_VARS = ("DATABASE_URL", "SUPABASE_URL")
 class Settings:
     database_url: str
     supabase_url: str
+    supabase_secret_key: str | None = None
 
 
 @lru_cache(maxsize=1)
@@ -51,4 +52,12 @@ def get_settings() -> Settings:
             "'https://<project-ref>.supabase.co'."
         )
 
-    return Settings(database_url=database_url, supabase_url=supabase_url)
+    # Optional at startup so health, login, and workshops keep working without it.
+    # Storage endpoints check this and return 503 when missing.
+    secret_key = os.getenv("SUPABASE_SECRET_KEY", "").strip() or None
+
+    return Settings(
+        database_url=database_url,
+        supabase_url=supabase_url,
+        supabase_secret_key=secret_key,
+    )
