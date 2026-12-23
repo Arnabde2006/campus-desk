@@ -280,3 +280,39 @@ export function publishEventResults(accessToken, eventId) {
     accessToken,
   });
 }
+
+// Head-admin team management
+export function listAdminTeam(accessToken, signal) {
+  return request('/api/admin/team', { method: 'GET', accessToken, signal });
+}
+
+export function lookupTeamUser(accessToken, email) {
+  const query = encodeURIComponent(email.trim().toLowerCase());
+  return request(`/api/admin/team/lookup?email=${query}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function addCoordinator(accessToken, data) {
+  return request('/api/admin/team/coordinators', {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export function updateCoordinatorPermissions(accessToken, userId, permissions) {
+  return request(`/api/admin/team/coordinators/${userId}`, {
+    method: 'PATCH',
+    accessToken,
+    body: { permissions },
+  });
+}
+
+export function removeCoordinator(accessToken, userId) {
+  return request(`/api/admin/team/coordinators/${userId}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
