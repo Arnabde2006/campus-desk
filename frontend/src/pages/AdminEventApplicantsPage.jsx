@@ -122,7 +122,7 @@ export default function AdminEventApplicantsPage() {
             </thead>
             <tbody>
               {applicants.map((item) => (
-                <tr key={item.application_id}>
+                <tr key={item.student.email}>
                   <td>
                     <div className="cell-title">{item.student.name}</div>
                     <div className="cell-sub mono">{item.student.email}</div>

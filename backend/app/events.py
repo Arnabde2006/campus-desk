@@ -881,7 +881,6 @@ def list_admin_event_applicants(
         "event": _admin_event_dict((*event_row, len(rows), submission_count, 0), now_utc),
         "applicants": [
             {
-                "application_id": str(r[0]),
                 "applied_at": _format_ts(r[1]),
                 "student": {
                     "name": r[2],
