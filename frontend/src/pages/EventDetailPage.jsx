@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import FilePreviewDialog from '../components/FilePreviewDialog.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   applyToEvent,
@@ -37,7 +38,7 @@ export default function EventDetailPage() {
   const [caption, setCaption] = useState('');
   const [uploadStage, setUploadStage] = useState('');
   const [fileError, setFileError] = useState(null);
-  const [openingFile, setOpeningFile] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const load = useCallback(
     async (signal) => {
@@ -156,24 +157,10 @@ export default function EventDetailPage() {
     }
   }
 
-  async function handleViewOwnFile() {
-    if (!eventData) return;
-    setOpeningFile(true);
+  function handleViewOwnFile() {
+    if (!eventData?.submission) return;
     setNotice(null);
-    try {
-      const { signed_url: signedUrl } = await getOwnSubmissionFileUrl(
-        accessToken,
-        eventData.id
-      );
-      window.open(signedUrl, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      setNotice({
-        tone: 'error',
-        message: err?.message || 'Could not open your submitted file.',
-      });
-    } finally {
-      setOpeningFile(false);
-    }
+    setPreviewOpen(true);
   }
 
   if (loading) {
@@ -351,10 +338,9 @@ export default function EventDetailPage() {
             <button
               type="button"
               className="btn"
-              disabled={openingFile}
               onClick={handleViewOwnFile}
             >
-              {openingFile ? 'Opening...' : 'View submitted file'}
+              View submitted file
             </button>
           </div>
         </section>
@@ -486,6 +472,20 @@ export default function EventDetailPage() {
           </div>
         </section>
       ) : null}
+
+      <FilePreviewDialog
+        open={previewOpen && Boolean(eventData.submission)}
+        itemKey={eventData.submission ? `${eventData.id}:${eventData.submission.updated_at}` : null}
+        title="Submitted entry"
+        subtitle={
+          eventData.submission
+            ? `Submitted ${formatIstDateTime(eventData.submission.updated_at)}`
+            : null
+        }
+        caption={eventData.submission?.caption || ''}
+        fetchUrl={() => getOwnSubmissionFileUrl(accessToken, eventData.id)}
+        onRequestClose={() => setPreviewOpen(false)}
+      />
     </div>
   );
 }
