@@ -1,102 +1,142 @@
 # Campus Desk
 
-Web app for college workshop seat booking and event submissions.
+Web app for college workshop seat booking and blind-judged event submissions.
 
-Current scope covers the project foundation, PostgreSQL schema, Google and email/password login via Supabase Auth, student profiles, the public `/privacy` page, workshops with full booking logic, events with private signed-URL submissions and blind judging, results publishing, and My Activity. QR check-in is not implemented yet.
+Live site: https://campus-desk-taupe.vercel.app
 
-## Stack
+## The problem
 
-- `frontend/`: React + Vite (JavaScript / JSX), `react-router-dom`, `@supabase/supabase-js`
-- `backend/`: FastAPI (Python 3.13), `psycopg` v3 (plain parameterised SQL, no ORM), `PyJWT[crypto]` (asymmetric JWKS verification)
-- Database & Auth: Supabase PostgreSQL (`supabase/schema.sql`) and Supabase Auth (Google OAuth, asymmetric JWT signing keys)
-- Hosting: Single Vercel project using Vercel Services (`vercel.json`)
+College events often use Google Forms for registrations. Google Forms has no built-in seat limit or waitlist, so organisers end up checking counts by hand and handling overbooked sessions or late cancellations manually.
 
-## Structure
+## Features by role
 
-```text
-campus-desk/
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Layout.css
-│   │   │   └── Layout.jsx
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx
-│   │   ├── lib/
-│   │   │   ├── api.js
-│   │   │   ├── supabase.js
-│   │   │   └── validation.js
-│   │   ├── pages/
-│   │   │   ├── AuthCallbackPage.jsx
-│   │   │   ├── HomePage.jsx
-│   │   │   ├── NotFoundPage.jsx
-│   │   │   ├── PrivacyPage.jsx
-│   │   │   └── ProfilePage.jsx
-│   │   ├── styles/tokens.css
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-├── backend/
-│   ├── app/
-│   │   ├── auth.py
-│   │   ├── config.py
-│   │   ├── db.py
-│   │   ├── errors.py
-│   │   └── profiles.py
-│   ├── main.py
-│   └── requirements.txt
-├── supabase/
-│   └── schema.sql
-├── vercel.json
-├── .env.example
-└── .gitignore
+### Student
+- Sign in with Google or email/password (no email confirmation flow).
+- Complete and edit student profile (name, roll number, department, year, phone).
+- Change password on `/profile` (for non-demo email accounts).
+- Student home shows **Your upcoming** and **Closing soon** (up to 3 items each).
+- Browse upcoming workshops and past booked workshops with all times in IST.
+- Book, cancel (in-page confirmation), request approval in manual mode, or join a FIFO waitlist in auto mode, with plain-language status messages.
+- Download an `.ics` calendar file for confirmed bookings (notes that the 1-hour end time is an estimate).
+- Browse events, apply before submissions open, upload or replace an entry (PDF, PNG, JPG, or WebP, max 2 MB) with a caption, and preview submitted files in an in-page dialog.
+- View published results (`RANK()`, showing own average and rank plus top 3).
+- Track bookings and event applications on **My Activity** (`/activity`).
+- Public `/privacy` page viewable without signing in.
+
+### Coordinator
+- Assigned one or more permissions: `manage_workshops`, `manage_bookings`, `manage_events`, `judge_entries`, `publish_results`.
+- Sees only the admin sections and actions allowed by their permissions.
+- `manage_workshops`: create and edit workshops (no delete; `seats_total` cannot go below `seats_taken`; `approval_mode` locks once bookings exist).
+- `manage_bookings`: view workshop bookings with student details; approve or reject bookings.
+- `manage_events`: create and edit events (no delete; dates lock after results are published) and view applicants.
+- `judge_entries`: view blind entries in an in-page dialog (Previous/Next navigation, unsaved-score guard) and save `0`–`10` scores. Cannot view `/applicants` without `manage_events`.
+- `publish_results`: publish results after the submission deadline once every submission has at least one score.
+
+### Head admin
+- Holds all permissions and uses a simplified top bar (`Workshops`, `Events`, `Team`, `Profile`, `Log out`), landing on `/admin/workshops`.
+- Footer **View student site** link switches to the student navigation with a **Back to admin** bar (persists across refreshes in the same tab, clears on logout).
+- Manage coordinators on `/admin/team` by looking up a completed profile by email (shows name and roll number to confirm), updating permissions, or removing them back to `student`.
+- Shows a warning when granting both `manage_events` and `judge_entries` to the same coordinator (still allowed).
+- Nobody can create, modify, or remove an `admin` from the site.
+
+## Demo accounts
+
+These accounts hold test data only. They are also listed on the Sign in tab with **Use** buttons that fill the form without signing in. Password change is hidden for these accounts.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Head admin | `demoadmin@campusdesk.test` | `DemoAdmin@2026` |
+| Coordinator | `democoordinator@campusdesk.test` | `DemoCoord@2026` |
+| Student | `demostudent@campusdesk.test` | `DemoStudent@2026` |
+
+## Screenshots
+
+![Home](docs/screenshots/home.png)
+
+![Workshop booking](docs/screenshots/workshop.png)
+
+![Blind judging](docs/screenshots/judging.png)
+
+![Admin panel](docs/screenshots/admin.png)
+
+## How crowd handling works
+
+- **Row lock in one transaction:** every booking operation (`book_seat`, `cancel_booking`, `approve_booking`, `reject_booking`) and seat-total edit locks the `public.workshops` row with `SELECT ... FOR UPDATE` first, then locks booking row(s), inside one transaction and one commit. `approve_booking` and `reject_booking` look up `workshop_id` without a lock, lock the workshop row, then re-read the booking `FOR UPDATE` before checking status.
+- **One booking per student:** `bookings` has a unique constraint on `(workshop_id, student_id)`. Rebooking after `cancelled` or `rejected` updates that row and resets `created_at = now()`.
+- **Waitlist promotion:** `promote_waitlist(cur, workshop_id)` runs only when `approval_mode = 'auto'`, before `starts_at`, and while `seats_taken < seats_total`. It promotes the oldest `waitlisted` rows ordered by `created_at ASC, id ASC` inside the same transaction. It is called when a confirmed booking is cancelled or rejected, and when an admin increases `seats_total`.
+
+## Load test results
+
+Full details: [docs/load-test.md](docs/load-test.md). Script: [scripts/load_test.py](scripts/load_test.py).
+
+Each run was a single concurrent burst of **50** booking requests from one machine for **5** auto-approval seats (not a sustained load test). The only change between Run 1 and Run 2 was moving the Vercel function region to `dub1` (West EU, Ireland, matching the Supabase database).
+
+| Metric | Run 1 (before region change) | Run 2 (`dub1`) |
+| --- | --- | --- |
+| Date (IST) | 2026-12-25 03:56:42 IST | 2026-12-25 04:04:32 IST |
+| Status | FAIL | PASS |
+| Confirmed | 5 | 5 |
+| Waitlisted | 41 | 45 |
+| Errors | 4 (`503:database_unavailable`) | 0 |
+| Median (p50) latency | 6294.4 ms | 2367.2 ms |
+| p95 latency | 11542.8 ms | 2599.6 ms |
+| Slowest (max) latency | 11548.5 ms | 2622.2 ms |
+| DB integrity (`seats_taken == confirmed <= 5`) | PASS | PASS |
+| Cleanup leftovers | None | None |
+
+## Stack and architecture
+
+- **Frontend:** React 19, Vite 6 (JSX), `react-router-dom`, `@supabase/supabase-js`
+- **Backend:** FastAPI, `psycopg` v3 (plain parameterised SQL, no ORM, `prepare_threshold=None` for Supabase's transaction pooler on port `6543`), `PyJWT[crypto]`, `httpx`
+- **Database, Auth, Storage:** Supabase PostgreSQL, Supabase Auth (Google OAuth and email/password with asymmetric JWT signing keys), Supabase Storage (private `submissions` bucket)
+- **Hosting:** Single Vercel project using Vercel Services (`vercel.json`, region `dub1`)
+
+```mermaid
+flowchart LR
+  Browser["Browser (React + Vite)"] --> Vercel["Vercel (dub1)"]
+  Vercel --> Frontend["frontend/ (Vite SPA)"]
+  Vercel --> Backend["backend/ (FastAPI)"]
+  Browser -- "OAuth / email auth" --> Auth["Supabase Auth"]
+  Browser -- "Signed PUT upload" --> Storage["Supabase Storage (private submissions)"]
+  Backend -- "Verify JWT (JWKS)" --> Auth
+  Backend -- "psycopg v3 (port 6543)" --> DB["Supabase PostgreSQL"]
+  Backend -- "Signed URLs / metadata / delete" --> Storage
 ```
 
-## Prerequisites
+### Security notes
+- **Server-side checks:** access tokens are verified locally against cached Supabase JWKS (`ES256` and `RS256` only; no `HS256`). Role and permissions are queried from PostgreSQL on every request, never trusted from the client or JWT metadata.
+- **Database access:** Row Level Security is enabled on all tables with no public policies. Only the backend connects to PostgreSQL.
+- **Private bucket:** `submissions` is private (2 MB max, `application/pdf`, `image/png`, `image/jpeg`, `image/webp`). Every upload uses a new opaque path `{event_id}/{application_id}/{uuid4().hex}.{ext}` with no upsert. `SUPABASE_SECRET_KEY` stays on the server (sent via `apikey`). On finalise, the backend verifies path ownership and checks the stored file's real size and MIME type. Rejected and replaced files are deleted best-effort.
+- **Blind judging:** before results are published, judging responses omit `name`, `email`, `roll_no`, `student_id`, `application_id`, `file_path`, and original filenames. Judges view files through 5-minute signed URLs.
+- **Errors:** all API errors return `{ "error": { "code", "message" } }` with no stack traces. Passwords go only to Supabase Auth.
 
-- Windows with PowerShell
-- Python 3.13 (or 3.11+)
-- Node.js and npm
-- A Supabase project using asymmetric JWT signing keys (ES256/RS256)
-- A Google Cloud OAuth 2.0 client configured in Supabase Auth
+## Local setup (PowerShell)
 
-## 1. Set Up Supabase Database & Google Auth
+### 1. Supabase setup
+1. In **SQL Editor**, run `supabase/schema.sql` and then every file in `supabase/migrations/` in filename order.
+2. In **Authentication -> Sign In / Providers**, enable **Google** (with your OAuth Client ID and Secret) and **Email** with **Confirm email** turned off.
+3. In **Authentication -> URL Configuration**, add redirect URLs:
+   - `http://localhost:5173/auth/callback`
+   - `https://<your-vercel-domain>/auth/callback`
+4. In **Storage -> Buckets**, create a **private** bucket named `submissions` with a `2 MB` file size limit and allowed MIME types `application/pdf`, `image/png`, `image/jpeg`, `image/webp`.
 
-1. Open your Supabase project dashboard and run `supabase/schema.sql` in **SQL Editor**, then run `supabase/migrations/20261223_add_team_roles.sql` (safe to run multiple times).
-2. Confirm all seven tables exist with Row Level Security enabled and no public policies.
-3. Go to **Authentication -> Sign In / Providers -> Google**, enable Google, and paste your Google OAuth Client ID and Client Secret.
-4. Under **Authentication -> Sign In / Providers -> Email**, keep Email enabled with **Confirm email** turned **off** (no email-sending flow is used; passwords go strictly to Supabase Auth and never to our backend).
-5. Go to **Authentication -> URL Configuration** and add your **Redirect URLs**:
-   - Local development: `http://localhost:5173/auth/callback`
-   - Production: `https://<your-vercel-domain>/auth/callback`
-5. Set **Site URL** to your production domain (or `http://localhost:5173` during local-only testing).
-6. Go to **Storage -> Buckets -> New bucket** and create a **private** bucket named `submissions` with:
-   - File size limit: `2 MB`
-   - Allowed MIME types: `application/pdf`, `image/png`, `image/jpeg`, `image/webp`
-   - No public policies (the backend creates short-lived signed upload and view URLs using `SUPABASE_SECRET_KEY`).
-
-## 2. Configure Environment Variables
-
+### 2. Environment variables
 Copy `.env.example` to `.env` in the repository root:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Fill in all four active variables:
+Variable names:
+- `DATABASE_URL` (required backend) — Supabase Transaction Pooler string (port `6543`)
+- `SUPABASE_URL` (required backend) — `https://<project-ref>.supabase.co`
+- `VITE_SUPABASE_URL` (required frontend, read via `envDir: '..'`) — same project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (required frontend) — Supabase publishable key
+- `SUPABASE_SECRET_KEY` (backend only; optional at startup—if unset, only file storage endpoints return `503`)
 
-- `DATABASE_URL`: Supabase **Transaction Pooler** connection string (port `6543`). Prepared statements are disabled in `backend/app/db.py` (`prepare_threshold=None`) for serverless safety.
-- `SUPABASE_URL`: Your Supabase project URL (`https://<project-ref>.supabase.co`), used by the backend to fetch and cache JWKS from `/auth/v1/.well-known/jwks.json`.
-- `SUPABASE_SECRET_KEY`: Backend-only key used for Supabase Storage signed upload/view URLs and object verification. If unset, only storage endpoints return `503`; health, login, and workshops keep working.
-- `VITE_SUPABASE_URL`: Same Supabase project URL, read by Vite via `envDir: '..'`.
-- `VITE_SUPABASE_PUBLISHABLE_KEY`: Your Supabase publishable (`anon`) key.
+Never expose `SUPABASE_SECRET_KEY` or `DATABASE_URL` to frontend code or any `VITE_` variable.
 
-Do not commit `.env`. Never put `SUPABASE_SECRET_KEY` or `DATABASE_URL` in frontend code or any `VITE_` variable.
-
-## 3. Run the Backend (PowerShell)
-
+### 3. Run backend
 ```powershell
 cd backend
 python -m venv venv
@@ -105,134 +145,38 @@ python -m pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-If PowerShell blocks script activation for the current session:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\venv\Scripts\Activate.ps1
-```
-
-Key endpoints:
-
-- `GET /api/health` — checks PostgreSQL connectivity (`200` connected, `503` unavailable).
-- `GET /api/me` — protected; returns `{ "profile_complete": bool, "email": "...", "profile": ... }`.
-- `POST /api/me` — protected; creates the student profile (`id` and `email` taken only from the verified JWT; `role` is never accepted from the client).
-- `PATCH /api/me` — protected; updates `name`, `roll_no`, `department`, `year`, or `phone`.
-- `GET /api/workshops` — complete profile required; returns `{ "upcoming": [...], "past_booked": [...] }`.
-- `GET /api/workshops/{workshop_id}` — complete profile required; returns workshop details, `seats_left`, `booking_open`, and `my_booking`.
-- `POST /api/workshops/{workshop_id}/book` — stub (`501 not_implemented`, `backend/app/booking.py`).
-- `POST /api/workshops/{workshop_id}/cancel` — stub (`501 not_implemented`, `backend/app/booking.py`).
-- `GET /api/admin/workshops` — admin DB role required; lists workshops with booking counts.
-- `POST /api/admin/workshops` — admin DB role required; creates a workshop (no delete route).
-- `PATCH /api/admin/workshops/{workshop_id}` — admin DB role required; edits a workshop (`seats_total >= seats_taken`; `approval_mode` locked once bookings exist).
-- `GET /api/admin/workshops/{workshop_id}/bookings` — admin DB role required; lists bookings joined with student details.
-- `POST /api/admin/bookings/{booking_id}/approve` — admin; approves a `pending` or `waitlisted` booking if a seat is free.
-- `POST /api/admin/bookings/{booking_id}/reject` — admin; rejects a booking (frees seat and promotes waitlist if `confirmed` in `auto` mode).
-- `GET /api/me/activity` — complete profile required; returns student bookings and event applications.
-- `GET /api/events` / `GET /api/events/{event_id}` — complete profile required; lists/shows events and the student's application/submission status.
-- `POST /api/events/{event_id}/apply` — allowed only before `submissions_open_at`.
-- `POST /api/events/{event_id}/submission/upload-url` — applicant only, between open and close; generates an opaque random path (max `2 MB`, PDF/PNG/JPG/WebP, no upsert).
-- `POST /api/events/{event_id}/submission` — finalises submission after verifying path ownership plus stored size and MIME type; deletes rejected/replaced files best-effort.
-- `GET /api/events/{event_id}/submission/file-url` — short-lived signed URL for the student's own file.
-- `GET /api/events/{event_id}/results` — hidden until published; returns student's average + `RANK()` and top 3 (with tied ranks included).
-- `GET/POST /api/admin/events`, `PATCH /api/admin/events/{event_id}` — admin event management (dates locked once published; no delete route).
-- `GET /api/admin/events/{event_id}/applicants` — admin applicants list with student details.
-- `GET /api/admin/events/{event_id}/judging` — strictly blind before publishing (no name, email, roll number, student ID, `file_path`, or original filename).
-- `GET /api/admin/submissions/{submission_id}/file-url` — short-lived signed URL (5 min) for judges.
-- `PUT /api/admin/submissions/{submission_id}/score` — upsert `0`–`10` score (locked once results are published).
-- `POST /api/admin/events/{event_id}/publish` — `publish_results` permission required; allowed only after `submissions_close_at` and when every submission has at least one score.
-- `GET /api/admin/team` — head `admin` only; lists coordinators and permissions.
-- `GET /api/admin/team/lookup?email=...` — head `admin` only; returns `name` and `roll_no` of a completed student profile to confirm before adding.
-- `POST /api/admin/team/coordinators`, `PATCH /api/admin/team/coordinators/{user_id}`, `DELETE /api/admin/team/coordinators/{user_id}` — head `admin` only; promotes, updates, or removes coordinators. Nobody can create or modify an `admin` from the site.
-
-Team roles: `student`, `coordinator` (with granular permissions: `manage_workshops`, `manage_bookings`, `manage_events`, `judge_entries`, `publish_results`), and `admin` (head, implicitly has all permissions). Role and permissions are read from PostgreSQL on every request.
-
-Note: `pytest` automatically applies `supabase/migrations/*.sql` to `TEST_DATABASE_URL` only (never to `DATABASE_URL`).
-
-All timestamps are stored as `timestamptz` (UTC) and entered/displayed in IST (`Asia/Kolkata`).
-
-To promote your own account to admin for local testing, run in Supabase **SQL Editor**:
-
-```sql
-update public.profiles
-set role = 'admin'
-where email = 'your-email@example.com';
-```
-
-Missing, invalid, expired, or unsupported-algorithm (including `HS256`) tokens return `401`. A duplicate `roll_no` returns `409` with `error.code: "duplicate_roll_no"`.
-
-## 4. Run the Frontend (PowerShell)
-
-In a second PowerShell terminal from the repository root:
-
+### 4. Run frontend
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite reads the root `.env` (`envDir: '..'`) and proxies `/api` requests to `http://127.0.0.1:8000`.
+Open `http://localhost:5173`. Vite proxies `/api` to `http://127.0.0.1:8000`.
 
-Routes:
-
-- `/` — public home page (redirects to `/profile` when signed in with an incomplete profile).
-- `/workshops` — student workshops list (requires sign-in and complete profile; upcoming plus past booked).
-- `/workshops/:workshopId` — workshop detail view with one status-aware action button (hits `501` stubs).
-- `/admin/workshops` — admin workshop table and create/edit form (requires DB `role = 'admin'`).
-- `/admin/workshops/:workshopId/bookings` — admin bookings table with student details and Approve/Reject buttons (`manage_bookings`).
-- `/admin/events` — admin events table and create/edit form (`manage_events`, `judge_entries`, or `publish_results`).
-- `/admin/events/:eventId/applicants` — event applicants table (`manage_events` only).
-- `/admin/events/:eventId/judging` — blind judging and publish page (`judge_entries` or `publish_results`).
-- `/admin/team` — head-admin team management page (`admin` only; warns when assigning both `manage_events` and `judge_entries`).
-- `/profile` — complete or edit student profile (requires sign-in).
-- `/privacy` — public privacy notice linked in the footer.
-- `/auth/callback` — handles Google OAuth PKCE redirect.
-
-Production build check:
+### 5. Run tests
+Use a **separate** test database. `conftest.py` skips tests when `TEST_DATABASE_URL` is unset, refuses to run if it matches `DATABASE_URL` in `.env`, and automatically applies `supabase/migrations/*.sql` to the test database.
 
 ```powershell
-cd frontend
-npm run build
+cd backend
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+$env:TEST_DATABASE_URL = "postgresql://<separate-test-db-url>"
+pytest -v
 ```
 
-## 5. Deploy to Vercel
+### 6. Promote a head admin
+Admin accounts cannot be created or edited from the site. Run in Supabase **SQL Editor**:
 
-1. Import this repository into Vercel as a single project (keep Root Directory as the repository root so `vercel.json` is used).
-2. Add `DATABASE_URL`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in **Project Settings -> Environment Variables**.
-3. Deploy and add `https://<your-vercel-domain>/auth/callback` to Supabase **Redirect URLs**.
-4. Hard-refresh `/privacy`, `/profile`, and `/auth/callback` on the deployed site to confirm none return `404`.
-
-## Error Format
-
-All API errors use one JSON shape with no stack traces or internal details:
-
-```json
-{
-  "error": {
-    "code": "duplicate_roll_no",
-    "message": "A student profile with that roll number already exists."
-  }
-}
+```sql
+update public.profiles
+set role = 'admin', permissions = '{}'
+where email = 'your-email@example.com';
 ```
 
-## Verification Checklist
+## Known limitations
 
-### Demo accounts (test data only)
-
-The Sign in tab displays a **Demo accounts for testing** box with **Use** buttons that pre-fill the form without signing in (password change is hidden for these accounts):
-
-- **Admin**: `demoadmin@campusdesk.test` / `DemoAdmin@2026`
-- **Coordinator**: `democoordinator@campusdesk.test` / `DemoCoord@2026`
-- **Student**: `demostudent@campusdesk.test` / `DemoStudent@2026`
-
-- `GET /api/health` returns `200` with `database: "connected"`.
-- `GET /api/me` without a token, with a malformed token, or with an `HS256` token returns `401`.
-- Starting FastAPI without `DATABASE_URL` or `SUPABASE_URL` fails immediately naming the missing variable.
-- `/` and `/privacy` load without signing in; `/privacy` is linked in the footer on every page.
-- Create an email/password account (min 8 chars, confirm password), verify it signs in immediately and redirects to `/profile`; test **Forgot password?** shows `Email arnabde085@gmail.com from your registered address to reset it.`; test **Change password** on `/profile` appears only for email accounts and rejects an incorrect current password.
-- Google login redirects to `/auth/callback`, pre-fills the editable profile name from Google when available, persists across refreshes, and sends first-time users to `/profile`.
-- Visiting `/` while signed in with an incomplete profile redirects to `/profile` until saved; `/privacy` and Log out remain accessible.
-- Submitting `POST /api/me` or `PATCH /api/me` with a `roll_no` already used by another account returns `409` (`duplicate_roll_no`) and displays the error inline on the Roll number field.
-- Sending `role`, `id`, or `email` in `POST /api/me` or `PATCH /api/me` returns `422`.
-- After signing in and saving the profile, refreshing the browser keeps you signed in and shows your details on `/` and `/profile`.
-- Log out clears the session and returns the signed-out home state.
+- No rate limiting on API endpoints.
+- No QR attendance passes.
+- No email password reset flow (resets are handled via `arnabde085@gmail.com`).
+- The database is hosted in Ireland (West EU).
