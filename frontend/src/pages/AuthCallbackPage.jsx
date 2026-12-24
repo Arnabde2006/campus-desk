@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
+import {
+  readStudentPreviewStorage,
+  useAuth,
+} from '../context/AuthContext.jsx';
+import { isHeadAdmin } from '../lib/permissions.js';
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -8,9 +12,11 @@ export default function AuthCallbackPage() {
   const {
     user,
     authLoading,
+    profile,
     profileComplete,
     profileLoading,
     profileError,
+    studentPreview,
     refreshProfile,
   } = useAuth();
 
@@ -41,16 +47,39 @@ export default function AuthCallbackPage() {
   }, [oauthError, user, authLoading, hasCode]);
 
   useEffect(() => {
-    if (oauthError || authLoading || !user || profileLoading || profileError) {
+    if (
+      oauthError ||
+      authLoading ||
+      !user ||
+      profileLoading ||
+      profileError ||
+      profileComplete === null
+    ) {
       return;
     }
 
     if (profileComplete === false) {
       navigate('/profile', { replace: true });
-    } else if (profileComplete === true) {
+    } else if (
+      isHeadAdmin(profile) &&
+      !studentPreview &&
+      !readStudentPreviewStorage()
+    ) {
+      navigate('/admin/workshops', { replace: true });
+    } else {
       navigate('/', { replace: true });
     }
-  }, [oauthError, authLoading, user, profileLoading, profileComplete, profileError, navigate]);
+  }, [
+    oauthError,
+    authLoading,
+    user,
+    profile,
+    profileLoading,
+    profileComplete,
+    profileError,
+    studentPreview,
+    navigate,
+  ]);
 
   if (callbackError) {
     return (

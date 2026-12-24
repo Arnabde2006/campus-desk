@@ -155,7 +155,31 @@
   color: var(--accent);
 }
 
+.preview-mode-bar {
+  background-color: var(--status-pending-bg);
+  border-bottom: 1px solid var(--status-pending-border);
+  color: var(--status-pending);
+}
+
+.preview-mode-inner {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 @media (min-width: 600px) {
+  .preview-mode-inner {
+    padding: 8px 20px;
+  }
+
   .nav-desktop {
     display: flex;
   }

@@ -7,10 +7,32 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { fetchMe } from '../lib/api.js';
 import { supabase, supabaseConfigError } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
+const STUDENT_PREVIEW_KEY = 'campus_desk_student_preview';
+
+export function readStudentPreviewStorage() {
+  try {
+    return window.sessionStorage.getItem(STUDENT_PREVIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStudentPreviewStorage(enabled) {
+  try {
+    if (enabled) {
+      window.sessionStorage.setItem(STUDENT_PREVIEW_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(STUDENT_PREVIEW_KEY);
+    }
+  } catch {
+    // Ignore storage errors (e.g. restricted private mode).
+  }
+}
 
 function friendlyAuthError(error, fallback) {
   const msg = String(error?.message || '').toLowerCase();
@@ -44,6 +66,9 @@ export function AuthProvider({ children }) {
   const [profileComplete, setProfileComplete] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
+  const [studentPreview, setStudentPreview] = useState(() =>
+    readStudentPreviewStorage()
+  );
 
   const accessToken = session?.access_token || null;
   const userId = session?.user?.id || null;
@@ -87,6 +112,8 @@ export function AuthProvider({ children }) {
           setProfileComplete(null);
           setProfileError(null);
           setProfileLoading(false);
+          writeStudentPreviewStorage(false);
+          setStudentPreview(false);
         }
       }
     );
@@ -289,6 +316,8 @@ export function AuthProvider({ children }) {
         setProfileEmail(null);
         setProfileComplete(null);
         setProfileError(null);
+        writeStudentPreviewStorage(false);
+        setStudentPreview(false);
       }
     } catch {
       setAuthError('Could not sign out cleanly. Please try again.');
@@ -308,6 +337,20 @@ export function AuthProvider({ children }) {
     setProfileError(null);
   }, []);
 
+  const enterStudentPreview = useCallback(() => {
+    writeStudentPreviewStorage(true);
+    flushSync(() => {
+      setStudentPreview(true);
+    });
+  }, []);
+
+  const exitStudentPreview = useCallback(() => {
+    writeStudentPreviewStorage(false);
+    flushSync(() => {
+      setStudentPreview(false);
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       session,
@@ -323,6 +366,9 @@ export function AuthProvider({ children }) {
       profileComplete,
       profileLoading,
       profileError,
+      studentPreview,
+      enterStudentPreview,
+      exitStudentPreview,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
@@ -343,6 +389,9 @@ export function AuthProvider({ children }) {
       profileComplete,
       profileLoading,
       profileError,
+      studentPreview,
+      enterStudentPreview,
+      exitStudentPreview,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,

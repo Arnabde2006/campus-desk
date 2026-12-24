@@ -1,7 +1,11 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import AuthPanel from './components/AuthPanel.jsx';
 import Layout from './components/Layout.jsx';
-import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import {
+  AuthProvider,
+  readStudentPreviewStorage,
+  useAuth,
+} from './context/AuthContext.jsx';
 import { hasAnyPermission, isHeadAdmin } from './lib/permissions.js';
 import ActivityPage from './pages/ActivityPage.jsx';
 import AdminEventApplicantsPage from './pages/AdminEventApplicantsPage.jsx';
@@ -21,17 +25,49 @@ import WorkshopDetailPage from './pages/WorkshopDetailPage.jsx';
 import WorkshopsPage from './pages/WorkshopsPage.jsx';
 
 function RequireProfileComplete({ children }) {
-  const { user, authLoading, profileLoading, profileComplete, profileError } =
-    useAuth();
+  const {
+    user,
+    authLoading,
+    profile,
+    profileLoading,
+    profileComplete,
+    profileError,
+    studentPreview,
+  } = useAuth();
 
   if (
-    !authLoading &&
-    user &&
-    !profileLoading &&
-    !profileError &&
-    profileComplete === false
+    authLoading ||
+    (user && (profileLoading || (profileComplete === null && !profileError)))
   ) {
+    return (
+      <section className="card" aria-live="polite">
+        <div className="card-header">
+          <h1 className="card-title">Campus Desk</h1>
+          <span className="status-badge status-pending">
+            <span className="status-dot" aria-hidden="true" />
+            Loading
+          </span>
+        </div>
+        <div className="card-body">
+          <p>Checking your session.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (user && !profileError && profileComplete === false) {
     return <Navigate to="/profile" replace />;
+  }
+
+  // Head admin lands straight on /admin/workshops unless previewing the student site.
+  if (
+    user &&
+    !profileError &&
+    isHeadAdmin(profile) &&
+    !studentPreview &&
+    !readStudentPreviewStorage()
+  ) {
+    return <Navigate to="/admin/workshops" replace />;
   }
 
   return children;
