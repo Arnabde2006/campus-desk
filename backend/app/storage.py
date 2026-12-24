@@ -219,7 +219,12 @@ def get_object_info(file_path: str) -> StoredObjectInfo:
     data = response.json()
     metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
     raw_size = data.get("size", metadata.get("size"))
-    raw_type = data.get("contentType") or metadata.get("mimetype") or ""
+    raw_type = (
+        data.get("content_type")
+        or data.get("contentType")
+        or metadata.get("mimetype")
+        or ""
+    )
 
     try:
         size = int(raw_size)
