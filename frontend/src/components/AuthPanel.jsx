@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_ACCOUNTS } from '../lib/demoAccounts.js';
 import PasswordInput from './PasswordInput.jsx';
@@ -6,11 +6,12 @@ import PasswordInput from './PasswordInput.jsx';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AuthPanel({
-  title = 'Student sign-in',
+  title = 'Sign in',
   subtitle = 'Use your email and password or continue with Google.',
 }) {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, signingIn } =
     useAuth();
+  const demoBoxRef = useRef(null);
 
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
@@ -120,8 +121,26 @@ export default function AuthPanel({
 
       <div className="card-body">
         {subtitle ? (
-          <p style={{ marginTop: 0, marginBottom: '16px', color: 'var(--ink-muted)', fontSize: '14px' }}>
+          <p style={{ marginTop: 0, marginBottom: mode === 'signin' ? '10px' : '16px', color: 'var(--ink-muted)', fontSize: '14px' }}>
             {subtitle}
+          </p>
+        ) : null}
+
+        {mode === 'signin' ? (
+          <p style={{ marginTop: 0, marginBottom: '16px', fontSize: '13px' }}>
+            <button
+              type="button"
+              className="text-link-button"
+              onClick={() => {
+                demoBoxRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center',
+                });
+                demoBoxRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              Reviewing? Use a demo account
+            </button>
           </p>
         ) : null}
 
@@ -256,7 +275,13 @@ export default function AuthPanel({
         </button>
 
         {mode === 'signin' ? (
-          <div className="demo-box" aria-label="Demo accounts for testing">
+          <div
+            id="demo-accounts"
+            ref={demoBoxRef}
+            tabIndex={-1}
+            className="demo-box"
+            aria-label="Demo accounts for testing"
+          >
             <h3 className="demo-box-title">Demo accounts for testing</h3>
             <ul className="demo-list">
               {DEMO_ACCOUNTS.map((account) => (
