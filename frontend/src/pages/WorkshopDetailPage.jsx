@@ -10,6 +10,7 @@ import {
   cancelWorkshopBooking,
   getWorkshop,
 } from '../lib/api.js';
+import { downloadWorkshopIcs } from '../lib/calendar.js';
 import { formatIstDateTime } from '../lib/time.js';
 import '../styles/workshops.css';
 
@@ -317,14 +318,25 @@ export default function WorkshopDetailPage() {
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                className={`btn${action.primary ? ' btn-primary' : ''}`}
-                disabled={action.disabled || acting}
-                onClick={() => handleAction(action.action)}
-              >
-                {acting ? 'Working...' : action.label}
-              </button>
+              <div className="btn-row">
+                <button
+                  type="button"
+                  className={`btn${action.primary ? ' btn-primary' : ''}`}
+                  disabled={action.disabled || acting}
+                  onClick={() => handleAction(action.action)}
+                >
+                  {acting ? 'Working...' : action.label}
+                </button>
+                {workshop.my_booking?.status === 'confirmed' ? (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => downloadWorkshopIcs(workshop)}
+                  >
+                    Add to calendar
+                  </button>
+                ) : null}
+              </div>
             )}
           </div>
         </article>
