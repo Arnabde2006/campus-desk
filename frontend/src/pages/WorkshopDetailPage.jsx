@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import BookingStatusBadge from '../components/BookingStatusBadge.jsx';
+import BookingStatusBadge, {
+  getBookingStatusInfo,
+} from '../components/BookingStatusBadge.jsx';
 import SeatProgressBar from '../components/SeatProgressBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
@@ -113,17 +115,21 @@ export default function WorkshopDetailPage() {
         result = await bookWorkshopSeat(accessToken, workshop.id);
         const statusMsg =
           result?.status === 'confirmed'
-            ? 'Seat confirmed.'
+            ? "You have a seat. We'll see you at the venue."
             : result?.status === 'waitlisted'
-              ? 'Added to the waitlist.'
+              ? "You're on the waitlist. If a seat opens before the workshop starts, you may be confirmed automatically."
               : result?.status === 'pending'
-                ? 'Request submitted for admin approval.'
-                : 'Booking updated.';
+                ? 'Waiting for approval. An admin will review your request and update your status here.'
+                : 'Your booking has been updated.';
         setActionNotice({ tone: 'ok', message: statusMsg });
       } else {
         await cancelWorkshopBooking(accessToken, workshop.id);
         setConfirmingCancel(false);
-        setActionNotice({ tone: 'ok', message: 'Booking cancelled.' });
+        setActionNotice({
+          tone: 'ok',
+          message:
+            'Booking cancelled. You can book again while booking is open.',
+        });
       }
       await load();
     } catch (err) {
@@ -184,6 +190,9 @@ export default function WorkshopDetailPage() {
 
   const isFull = workshop.seats_left === 0;
   const action = getActionConfig(workshop);
+  const statusInfo = workshop.my_booking
+    ? getBookingStatusInfo(workshop.my_booking.status)
+    : null;
 
   return (
     <div className="stack">
@@ -219,6 +228,12 @@ export default function WorkshopDetailPage() {
             role="status"
           >
             {actionNotice.message}
+          </div>
+        ) : null}
+
+        {statusInfo ? (
+          <div className={`banner banner-${statusInfo.tone}`} role="status">
+            <strong>{statusInfo.headline}.</strong> {statusInfo.nextStep}
           </div>
         ) : null}
 
@@ -262,10 +277,12 @@ export default function WorkshopDetailPage() {
               </div>
               {workshop.my_booking ? (
                 <div className="kv-row">
-                  <dt className="kv-label">Your booking</dt>
-                  <dd className="kv-value mono">
-                    {workshop.my_booking.status} (booked{' '}
-                    {formatIstDateTime(workshop.my_booking.created_at)})
+                  <dt className="kv-label">Your status</dt>
+                  <dd className="kv-value">
+                    <strong>{statusInfo.headline}</strong>
+                    <div className="cell-sub mono">
+                      Updated {formatIstDateTime(workshop.my_booking.created_at)}
+                    </div>
                   </dd>
                 </div>
               ) : null}
