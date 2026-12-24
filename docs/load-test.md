@@ -79,3 +79,38 @@
 - Deleted profiles: 50
 - Deleted auth users: 50
 - Leftovers: None
+
+---
+
+## Run 3 (with PostgreSQL rate limiting)
+
+- **Status:** PASS
+- **Date (IST):** 2026-12-25 04:19:03 IST
+- **Change since Run 2:** PostgreSQL per-user rate limiting was added (10/min combined for `book` + `cancel`). Still in region `dub1`.
+
+### Request Results
+
+| Metric | Value |
+| --- | --- |
+| Confirmed | 5 |
+| Waitlisted | 45 |
+| Errors | 0 |
+| Median (p50) latency | 2153.9 ms |
+| p95 latency | 2429.6 ms |
+| Slowest (max) latency | 2494.7 ms |
+
+### Database Verification
+
+- `seats_total`: 5
+- `seats_taken`: 5
+- Confirmed rows in DB: 5
+- Waitlisted rows in DB: 45
+- Integrity check (`seats_taken == confirmed` and `0 <= seats_taken <= 5`): **PASS**
+
+### Cleanup
+
+- Deleted bookings: 50
+- Deleted workshops: 1
+- Deleted profiles: 50
+- Deleted auth users: 50
+- Leftovers: None

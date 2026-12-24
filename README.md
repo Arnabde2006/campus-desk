@@ -69,20 +69,20 @@ These accounts hold test data only. They are also listed on the Sign in tab with
 
 Full details: [docs/load-test.md](docs/load-test.md). Script: [scripts/load_test.py](scripts/load_test.py).
 
-Each run was a single concurrent burst of **50** booking requests from one machine for **5** auto-approval seats (not a sustained load test). The only change between Run 1 and Run 2 was moving the Vercel function region to `dub1` (West EU, Ireland, matching the Supabase database).
+Each run was a single concurrent burst of **50** booking requests from one machine for **5** auto-approval seats (not a sustained load test). Between Run 1 and Run 2, the only change was moving the Vercel function region to `dub1` (West EU, Ireland, matching the Supabase database). Between Run 2 and Run 3, PostgreSQL per-user rate limiting was added.
 
-| Metric | Run 1 (before region change) | Run 2 (`dub1`) |
-| --- | --- | --- |
-| Date (IST) | 2026-12-25 03:56:42 IST | 2026-12-25 04:04:32 IST |
-| Status | FAIL | PASS |
-| Confirmed | 5 | 5 |
-| Waitlisted | 41 | 45 |
-| Errors | 4 (`503:database_unavailable`) | 0 |
-| Median (p50) latency | 6294.4 ms | 2367.2 ms |
-| p95 latency | 11542.8 ms | 2599.6 ms |
-| Slowest (max) latency | 11548.5 ms | 2622.2 ms |
-| DB integrity (`seats_taken == confirmed <= 5`) | PASS | PASS |
-| Cleanup leftovers | None | None |
+| Metric | Run 1 (before region change) | Run 2 (`dub1`) | Run 3 (`dub1` + rate limiting) |
+| --- | --- | --- | --- |
+| Date (IST) | 2026-12-25 03:56:42 IST | 2026-12-25 04:04:32 IST | 2026-12-25 04:19:03 IST |
+| Status | FAIL | PASS | PASS |
+| Confirmed | 5 | 5 | 5 |
+| Waitlisted | 41 | 45 | 45 |
+| Errors | 4 (`503:database_unavailable`) | 0 | 0 |
+| Median (p50) latency | 6294.4 ms | 2367.2 ms | 2153.9 ms |
+| p95 latency | 11542.8 ms | 2599.6 ms | 2429.6 ms |
+| Slowest (max) latency | 11548.5 ms | 2622.2 ms | 2494.7 ms |
+| DB integrity (`seats_taken == confirmed <= 5`) | PASS | PASS | PASS |
+| Cleanup leftovers | None | None | None |
 
 ## Stack and architecture
 
