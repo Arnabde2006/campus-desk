@@ -294,34 +294,71 @@ export default function EventDetailPage() {
             </dl>
           </div>
 
-          {eventData.can_apply || eventData.submission ? (
+          {eventData.can_apply ? (
             <div className="card-footer">
-              <div className="btn-row">
-                {eventData.can_apply ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={applying}
-                    onClick={handleApply}
-                  >
-                    {applying ? 'Applying...' : 'Apply to event'}
-                  </button>
-                ) : null}
-                {eventData.submission ? (
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={openingFile}
-                    onClick={handleViewOwnFile}
-                  >
-                    {openingFile ? 'Opening...' : 'View submitted file'}
-                  </button>
-                ) : null}
-              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={applying}
+                onClick={handleApply}
+              >
+                {applying ? 'Applying...' : 'Apply to event'}
+              </button>
             </div>
           ) : null}
         </article>
       </div>
+
+      {eventData.submission ? (
+        <section className="card" aria-label="Submission receipt">
+          <div className="card-header">
+            <h2 className="card-title">Submitted</h2>
+            <span className="status-badge status-ok">
+              <span className="status-dot" aria-hidden="true" />
+              Received
+            </span>
+          </div>
+          <div className="card-body">
+            <dl className="kv-grid">
+              <div className="kv-row">
+                <dt className="kv-label">Submitted at (IST)</dt>
+                <dd className="kv-value mono">
+                  {formatIstDateTime(eventData.submission.updated_at)}
+                </dd>
+              </div>
+              <div className="kv-row">
+                <dt className="kv-label">Caption</dt>
+                <dd className="kv-value">
+                  {eventData.submission.caption || (
+                    <span style={{ color: 'var(--ink-muted)' }}>No caption</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            <p
+              style={{
+                margin: '12px 0 0',
+                fontSize: '13px',
+                color: 'var(--ink-muted)',
+              }}
+            >
+              {eventData.can_submit
+                ? `You can replace it until ${formatIstDateTime(eventData.submissions_close_at)}.`
+                : 'Submissions are closed.'}
+            </p>
+          </div>
+          <div className="card-footer">
+            <button
+              type="button"
+              className="btn"
+              disabled={openingFile}
+              onClick={handleViewOwnFile}
+            >
+              {openingFile ? 'Opening...' : 'View submitted file'}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {!eventData.application && eventData.phase !== 'upcoming' ? (
         <div className="banner banner-error" role="status" style={{ marginBottom: 0 }}>
