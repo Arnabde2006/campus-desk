@@ -49,8 +49,17 @@ async function request(path, { method = 'GET', accessToken, body, signal } = {})
 
   if (!response.ok) {
     const code = payload?.error?.code || 'request_failed';
-    const message =
+    let message =
       payload?.error?.message || `Request failed with HTTP ${response.status}.`;
+    if (response.status === 429) {
+      const retryAfterHeader = response.headers.get('Retry-After');
+      const parsedSeconds = Number.parseInt(String(retryAfterHeader || ''), 10);
+      if (Number.isFinite(parsedSeconds) && parsedSeconds > 0) {
+        message = `Too many attempts. Try again in ${parsedSeconds} seconds.`;
+      } else if (!payload?.error?.message) {
+        message = 'Too many attempts. Try again in 60 seconds.';
+      }
+    }
     throw new ApiError(response.status, code, message);
   }
 

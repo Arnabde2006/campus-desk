@@ -109,6 +109,7 @@ flowchart LR
 - **Private bucket:** `submissions` is private (2 MB max, `application/pdf`, `image/png`, `image/jpeg`, `image/webp`). Every upload uses a new opaque path `{event_id}/{application_id}/{uuid4().hex}.{ext}` with no upsert. `SUPABASE_SECRET_KEY` stays on the server (sent via `apikey`). On finalise, the backend verifies path ownership and checks the stored file's real size and MIME type. Rejected and replaced files are deleted best-effort.
 - **Blind judging:** before results are published, judging responses omit `name`, `email`, `roll_no`, `student_id`, `application_id`, `file_path`, and original filenames. Judges view files through 5-minute signed URLs.
 - **Errors:** all API errors return `{ "error": { "code", "message" } }` with no stack traces. Passwords go only to Supabase Auth.
+- **Rate limiting:** PostgreSQL `rate_limits` table with one atomic `INSERT ... ON CONFLICT` using the database clock (`now()`), shared across Vercel serverless instances. Limits only `book` + `cancel` combined, `apply`, and `upload-url` + submission finalise combined at 10 requests per minute per authenticated user (`429` with `Retry-After`). If the limiter query fails, it logs the error and allows the request (fail-open); booking and submission rules still protect the data.
 
 ## Local setup (PowerShell)
 
@@ -176,7 +177,7 @@ where email = 'your-email@example.com';
 
 ## Known limitations
 
-- No rate limiting on API endpoints.
+- Rate limiting covers only write endpoints (`book` + `cancel`, `apply`, and `upload-url` + finalise) per user; reads, auth, profile, team, health, and IP-based traffic are not rate-limited.
 - No QR attendance passes.
 - No email password reset flow (resets are handled via `arnabde085@gmail.com`).
 - The database is hosted in Ireland (West EU).

@@ -34,6 +34,7 @@ import psycopg
 from app.auth import AuthenticatedUser, require_complete_profile, require_permission
 from app.db import get_connection
 from app.errors import AppError
+from app.rate_limit import enforce_rate_limit
 
 logger = logging.getLogger("campus_desk.booking")
 
@@ -518,6 +519,7 @@ def book_seat_route(
     workshop_id: UUID,
     user: AuthenticatedUser = Depends(require_complete_profile),
 ) -> dict[str, object]:
+    enforce_rate_limit("booking", user.id)
     return book_seat(workshop_id=workshop_id, student_id=user.id)
 
 
@@ -526,6 +528,7 @@ def cancel_booking_route(
     workshop_id: UUID,
     user: AuthenticatedUser = Depends(require_complete_profile),
 ) -> dict[str, object]:
+    enforce_rate_limit("booking", user.id)
     return cancel_booking(workshop_id=workshop_id, student_id=user.id)
 
 

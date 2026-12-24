@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from app.auth import AuthenticatedUser, require_complete_profile, require_permission
 from app.db import get_connection
 from app.errors import AppError
+from app.rate_limit import enforce_rate_limit
 from app.storage import (
     ALLOWED_CONTENT_TYPES,
     MAX_UPLOAD_BYTES,
@@ -348,6 +349,7 @@ def apply_to_event(
     event_id: UUID,
     user: AuthenticatedUser = Depends(require_complete_profile),
 ) -> dict[str, Any]:
+    enforce_rate_limit("apply", user.id)
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -407,6 +409,7 @@ def request_submission_upload_url(
     payload: UploadUrlRequest,
     user: AuthenticatedUser = Depends(require_complete_profile),
 ) -> dict[str, Any]:
+    enforce_rate_limit("submission", user.id)
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -459,6 +462,7 @@ def finalize_submission(
     payload: SubmissionFinalizeRequest,
     user: AuthenticatedUser = Depends(require_complete_profile),
 ) -> dict[str, Any]:
+    enforce_rate_limit("submission", user.id)
     # 1. Verify applicant, event existence, and path ownership first (never delete someone else's file).
     try:
         with get_connection() as conn:
