@@ -319,6 +319,7 @@ export default function HomePage() {
     profileLoading,
     profileError,
     refreshProfile,
+    studentPreview,
   } = useAuth();
 
   if (authLoading || (user && profileLoading)) {
@@ -338,7 +339,7 @@ export default function HomePage() {
     );
   }
 
-  const isAdminUser = isHeadAdmin(profile);
+  const isAdminUser = isHeadAdmin(profile) && !studentPreview;
   const isCoordinator = profile?.role === 'coordinator';
   const isTeamMember = isAdminUser || isCoordinator;
   const showAdminButton = isTeamMember && hasAnyAdminAccess(profile);
