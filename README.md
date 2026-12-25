@@ -18,6 +18,7 @@ College events often use Google Forms for registrations. Google Forms has no bui
 - Browse upcoming workshops and past booked workshops with all times in IST.
 - Book, cancel (in-page confirmation), request approval in manual mode, or join a FIFO waitlist in auto mode, with plain-language status messages.
 - Download an `.ics` calendar file for confirmed bookings (notes that the 1-hour end time is an estimate).
+- Confirmed bookings show a ticket-stub QR entry pass (200px QR code on a white background plus an 8-character pass code) on the workshop detail page and **My Activity**. Attended bookings stay visible without the QR code.
 - Browse events, apply before submissions open, upload or replace an entry (PDF, PNG, JPG, or WebP, max 2 MB) with a caption, and preview submitted files in an in-page dialog.
 - View published results (`RANK()`, showing own average and rank plus top 3).
 - Track bookings and event applications on **My Activity** (`/activity`).
@@ -27,7 +28,7 @@ College events often use Google Forms for registrations. Google Forms has no bui
 - Assigned one or more permissions: `manage_workshops`, `manage_bookings`, `manage_events`, `judge_entries`, `publish_results`.
 - Sees only the admin sections and actions allowed by their permissions.
 - `manage_workshops`: create and edit workshops (no delete; `seats_total` cannot go below `seats_taken`; `approval_mode` locks once bookings exist).
-- `manage_bookings`: view workshop bookings with student details; approve or reject bookings.
+- `manage_bookings`: view workshop bookings with student details, pass code, search (pass code, name, email, or roll number), and attended count; approve, reject, or mark confirmed bookings as attended. Opening `/admin/checkin/:bookingId` is read-only (shows name, roll number, department, year, workshop, and status—no email or phone); marking attended is allowed only for `confirmed` bookings from 24 hours before `starts_at` until 24 hours after, and keeps the seat counted without promoting waitlisted students. Signed-out visitors to a check-in link return there after login (internal paths only, 10-minute expiry, cleared on logout).
 - `manage_events`: create and edit events (no delete; dates lock after results are published) and view applicants.
 - `judge_entries`: view blind entries in an in-page dialog (Previous/Next navigation, unsaved-score guard) and save `0`–`10` scores. Cannot view `/applicants` without `manage_events`.
 - `publish_results`: publish results after the submission deadline once every submission has at least one score.
@@ -61,7 +62,7 @@ These accounts hold test data only. They are also listed on the Sign in tab with
 
 ## How crowd handling works
 
-- **Row lock in one transaction:** every booking operation (`book_seat`, `cancel_booking`, `approve_booking`, `reject_booking`) and seat-total edit locks the `public.workshops` row with `SELECT ... FOR UPDATE` first, then locks booking row(s), inside one transaction and one commit. `approve_booking` and `reject_booking` look up `workshop_id` without a lock, lock the workshop row, then re-read the booking `FOR UPDATE` before checking status.
+- **Row lock in one transaction:** every booking operation (`book_seat`, `cancel_booking`, `approve_booking`, `reject_booking`, `mark_attended`) and seat-total edit locks the `public.workshops` row with `SELECT ... FOR UPDATE` first, then locks booking row(s), inside one transaction and one commit. `approve_booking`, `reject_booking`, and `mark_attended` look up `workshop_id` without a lock, lock the workshop row, then re-read the booking `FOR UPDATE` before checking status. Marking attendance keeps `seats_taken` unchanged and does not trigger waitlist promotion.
 - **One booking per student:** `bookings` has a unique constraint on `(workshop_id, student_id)`. Rebooking after `cancelled` or `rejected` updates that row and resets `created_at = now()`.
 - **Waitlist promotion:** `promote_waitlist(cur, workshop_id)` runs only when `approval_mode = 'auto'`, before `starts_at`, and while `seats_taken < seats_total`. It promotes the oldest `waitlisted` rows ordered by `created_at ASC, id ASC` inside the same transaction. It is called when a confirmed booking is cancelled or rejected, and when an admin increases `seats_total`.
 
@@ -86,7 +87,7 @@ Each run was a single concurrent burst of **50** booking requests from one machi
 
 ## Stack and architecture
 
-- **Frontend:** React 19, Vite 6 (JSX), `react-router-dom`, `@supabase/supabase-js`
+- **Frontend:** React 19, Vite 6 (JSX), `react-router-dom`, `@supabase/supabase-js`, `qrcode.react` (pinned)
 - **Backend:** FastAPI, `psycopg` v3 (plain parameterised SQL, no ORM, `prepare_threshold=None` for Supabase's transaction pooler on port `6543`), `PyJWT[crypto]`, `httpx`
 - **Database, Auth, Storage:** Supabase PostgreSQL, Supabase Auth (Google OAuth and email/password with asymmetric JWT signing keys), Supabase Storage (private `submissions` bucket)
 - **Hosting:** Single Vercel project using Vercel Services (`vercel.json`, region `dub1`)
@@ -178,6 +179,5 @@ where email = 'your-email@example.com';
 ## Known limitations
 
 - Rate limiting covers only write endpoints (`book` + `cancel`, `apply`, and `upload-url` + finalise) per user; reads, auth, profile, team, health, and IP-based traffic are not rate-limited.
-- No QR attendance passes.
 - No email password reset flow (resets are handled via `arnabde085@gmail.com`).
 - The database is hosted in Ireland (West EU).
