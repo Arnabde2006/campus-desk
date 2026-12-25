@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import BookingStatusBadge from '../components/BookingStatusBadge.jsx';
+import { formatPassCode } from '../components/QrPass.jsx';
 import SeatProgressBar from '../components/SeatProgressBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   approveAdminBooking,
   listAdminWorkshopBookings,
+  markBookingAttended,
   rejectAdminBooking,
 } from '../lib/api.js';
 import { formatIstDateTime } from '../lib/time.js';
@@ -23,6 +25,7 @@ export default function AdminWorkshopBookingsPage() {
   const [actingId, setActingId] = useState(null);
   const [confirmRejectId, setConfirmRejectId] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const load = useCallback(
     async (signal) => {
@@ -62,6 +65,12 @@ export default function AdminWorkshopBookingsPage() {
       if (action === 'approve') {
         await approveAdminBooking(accessToken, bookingId);
         setActionNotice({ tone: 'ok', message: 'Booking approved.' });
+      } else if (action === 'attend') {
+        await markBookingAttended(accessToken, bookingId);
+        setActionNotice({
+          tone: 'ok',
+          message: 'Marked as attended. The seat remains counted.',
+        });
       } else {
         const result = await rejectAdminBooking(accessToken, bookingId);
         setConfirmRejectId(null);
@@ -86,6 +95,23 @@ export default function AdminWorkshopBookingsPage() {
       setActingId(null);
     }
   }
+
+  const filteredBookings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return bookings;
+    return bookings.filter((booking) => {
+      const passCode = formatPassCode(booking.id).toLowerCase();
+      const name = (booking.student?.name || '').toLowerCase();
+      const email = (booking.student?.email || '').toLowerCase();
+      const rollNo = (booking.student?.roll_no || '').toLowerCase();
+      return (
+        passCode.includes(q) ||
+        name.includes(q) ||
+        email.includes(q) ||
+        rollNo.includes(q)
+      );
+    });
+  }, [bookings, searchQuery]);
 
   if (loading) {
     return (
@@ -146,10 +172,38 @@ export default function AdminWorkshopBookingsPage() {
 
         <div className="card">
           <div className="card-body">
-            <SeatProgressBar
-              taken={workshop.seats_taken}
-              total={workshop.seats_total}
-            />
+            <div className="summary-row">
+              <SeatProgressBar
+                taken={workshop.seats_taken}
+                total={workshop.seats_total}
+              />
+              <div className="summary-stats" aria-label="Booking counts">
+                <div className="summary-stat">
+                  <span className="summary-stat-label">Attended</span>
+                  <span className="summary-stat-value">
+                    {workshop.attended_count ?? 0}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="summary-stat-label">Confirmed</span>
+                  <span className="summary-stat-value">
+                    {workshop.confirmed_count ?? 0}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="summary-stat-label">Pending</span>
+                  <span className="summary-stat-value">
+                    {workshop.pending_count ?? 0}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="summary-stat-label">Waitlisted</span>
+                  <span className="summary-stat-value">
+                    {workshop.waitlisted_count ?? 0}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -173,97 +227,152 @@ export default function AdminWorkshopBookingsPage() {
           </div>
         </section>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Details</th>
-                <th>Status</th>
-                <th>Booked (IST)</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.map((booking) => (
-                <tr key={booking.id}>
-                  <td>
-                    <div className="cell-title">{booking.student.name}</div>
-                    <div className="cell-sub mono">{booking.student.email}</div>
-                  </td>
-                  <td className="mono">
-                    <div>
-                      {booking.student.roll_no || '-'} · Year{' '}
-                      {booking.student.year ?? '-'}
-                    </div>
-                    <div className="cell-sub">
-                      {booking.student.department || '-'} ·{' '}
-                      {booking.student.phone || '-'}
-                    </div>
-                  </td>
-                  <td>
-                    <BookingStatusBadge status={booking.status} />
-                  </td>
-                  <td className="mono">{formatIstDateTime(booking.created_at)}</td>
-                  <td>
-                    {confirmRejectId === booking.id ? (
-                      <div className="btn-row" role="group" aria-label="Confirm rejection">
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          disabled={actingId === booking.id}
-                          onClick={() =>
-                            handleBookingAction(booking.id, 'reject')
-                          }
-                        >
-                          {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={actingId === booking.id}
-                          onClick={() => setConfirmRejectId(null)}
-                        >
-                          Keep
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="btn-row">
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={
-                            actingId === booking.id ||
-                            !['pending', 'waitlisted'].includes(booking.status)
-                          }
-                          onClick={() =>
-                            handleBookingAction(booking.id, 'approve')
-                          }
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={
-                            actingId === booking.id ||
-                            !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
-                          }
-                          onClick={() => {
-                            setActionNotice(null);
-                            setConfirmRejectId(booking.id);
-                          }}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="table-toolbar">
+            <div className="table-search">
+              <label className="field-label" htmlFor="booking-search" style={{ display: 'block', marginBottom: '4px' }}>
+                Search bookings
+              </label>
+              <input
+                id="booking-search"
+                type="search"
+                className="input"
+                placeholder="Pass code, name, email or roll number"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <span className="table-count mono">
+              Showing {filteredBookings.length} of {bookings.length}
+            </span>
+          </div>
+
+          {filteredBookings.length === 0 ? (
+            <section className="card">
+              <div className="card-body">
+                <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
+                  No bookings match your search.
+                </p>
+              </div>
+            </section>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Pass</th>
+                    <th>Student</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Booked (IST)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredBookings.map((booking) => {
+                    const passCode = formatPassCode(booking.id);
+                    return (
+                      <tr key={booking.id}>
+                        <td className="mono">
+                          <Link
+                            to={`/admin/checkin/${booking.id}`}
+                            className="pass-code-link"
+                          >
+                            {passCode}
+                          </Link>
+                        </td>
+                        <td>
+                          <div className="cell-title">{booking.student.name}</div>
+                          <div className="cell-sub mono">{booking.student.email}</div>
+                        </td>
+                        <td className="mono">
+                          <div>
+                            {booking.student.roll_no || '-'} · Year{' '}
+                            {booking.student.year ?? '-'}
+                          </div>
+                          <div className="cell-sub">
+                            {booking.student.department || '-'} ·{' '}
+                            {booking.student.phone || '-'}
+                          </div>
+                        </td>
+                        <td>
+                          <BookingStatusBadge status={booking.status} />
+                        </td>
+                        <td className="mono">{formatIstDateTime(booking.created_at)}</td>
+                        <td>
+                          {confirmRejectId === booking.id ? (
+                            <div className="btn-row" role="group" aria-label="Confirm rejection">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                disabled={actingId === booking.id}
+                                onClick={() =>
+                                  handleBookingAction(booking.id, 'reject')
+                                }
+                              >
+                                {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={actingId === booking.id}
+                                onClick={() => setConfirmRejectId(null)}
+                              >
+                                Keep
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="btn-row">
+                              {booking.status === 'confirmed' ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-primary"
+                                  disabled={actingId === booking.id}
+                                  onClick={() =>
+                                    handleBookingAction(booking.id, 'attend')
+                                  }
+                                >
+                                  {actingId === booking.id ? 'Marking...' : 'Mark attended'}
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={
+                                  actingId === booking.id ||
+                                  !['pending', 'waitlisted'].includes(booking.status)
+                                }
+                                onClick={() =>
+                                  handleBookingAction(booking.id, 'approve')
+                                }
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={
+                                  actingId === booking.id ||
+                                  !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
+                                }
+                                onClick={() => {
+                                  setActionNotice(null);
+                                  setConfirmRejectId(booking.id);
+                                }}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
