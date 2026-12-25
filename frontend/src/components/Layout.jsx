@@ -6,6 +6,7 @@ import {
   canAccessWorkshopsAdmin,
   firstAdminRoute,
   hasAnyAdminAccess,
+  hasPermission,
   isHeadAdmin,
 } from '../lib/permissions.js';
 import './Layout.css';
@@ -41,7 +42,9 @@ export default function Layout() {
   const showAdmin = navReady && !headAdmin && hasAnyAdminAccess(profile);
   const showWorkshopsAdmin = canAccessWorkshopsAdmin(profile);
   const showEventsAdmin = canAccessEventsAdmin(profile);
+  const showScanAdmin = hasPermission(profile, 'manage_bookings');
   const inAdminArea = location.pathname.startsWith('/admin');
+  const onScanPage = location.pathname.startsWith('/admin/scan');
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef(null);
@@ -125,6 +128,14 @@ export default function Layout() {
                   Events
                 </NavLink>
                 <NavLink
+                  to="/admin/scan"
+                  className={() =>
+                    onScanPage ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Scan
+                </NavLink>
+                <NavLink
                   to="/admin/team"
                   className={() =>
                     location.pathname.startsWith('/admin/team')
@@ -178,14 +189,12 @@ export default function Layout() {
                   Events
                 </NavLink>
                 <NavLink
-                  to="/admin/team"
+                  to="/admin/scan"
                   className={() =>
-                    location.pathname.startsWith('/admin/team')
-                      ? 'nav-link active'
-                      : 'nav-link'
+                    onScanPage ? 'nav-link active' : 'nav-link'
                   }
                 >
-                  Team
+                  Scan
                 </NavLink>
                 <button
                   ref={menuButtonRef}
@@ -204,6 +213,17 @@ export default function Layout() {
                     className="mobile-menu-panel"
                     role="menu"
                   >
+                    <NavLink
+                      to="/admin/team"
+                      role="menuitem"
+                      className={() =>
+                        location.pathname.startsWith('/admin/team')
+                          ? 'mobile-menu-item active'
+                          : 'mobile-menu-item'
+                      }
+                    >
+                      Team
+                    </NavLink>
                     <NavLink
                       to="/profile"
                       role="menuitem"
@@ -362,12 +382,25 @@ export default function Layout() {
                             to={firstAdminRoute(profile)}
                             role="menuitem"
                             className={() =>
-                              inAdminArea
+                              inAdminArea && !onScanPage
                                 ? 'mobile-menu-item active'
                                 : 'mobile-menu-item'
                             }
                           >
                             Admin
+                          </NavLink>
+                        ) : null}
+                        {showAdmin && showScanAdmin ? (
+                          <NavLink
+                            to="/admin/scan"
+                            role="menuitem"
+                            className={() =>
+                              onScanPage
+                                ? 'mobile-menu-item active'
+                                : 'mobile-menu-item'
+                            }
+                          >
+                            Scan
                           </NavLink>
                         ) : null}
                         <NavLink
@@ -430,36 +463,55 @@ export default function Layout() {
 
       <main className="main">
         {showAdmin && inAdminArea ? (
-          <nav
-            className="nav"
-            aria-label="Admin sections"
-            style={{ marginBottom: '20px' }}
-          >
-            {showWorkshopsAdmin ? (
-              <NavLink
-                to="/admin/workshops"
-                className={() =>
-                  location.pathname.startsWith('/admin/workshops')
-                    ? 'nav-link active'
-                    : 'nav-link'
-                }
-              >
-                Workshops
-              </NavLink>
+          <>
+            {showScanAdmin && !onScanPage ? (
+              <div className="mobile-scan-bar">
+                <Link to="/admin/scan" className="btn btn-primary mobile-scan-cta">
+                  Scan passes
+                </Link>
+              </div>
             ) : null}
-            {showEventsAdmin ? (
-              <NavLink
-                to="/admin/events"
-                className={() =>
-                  location.pathname.startsWith('/admin/events')
-                    ? 'nav-link active'
-                    : 'nav-link'
-                }
-              >
-                Events
-              </NavLink>
-            ) : null}
-          </nav>
+            <nav
+              className="nav"
+              aria-label="Admin sections"
+              style={{ marginBottom: '20px' }}
+            >
+              {showWorkshopsAdmin ? (
+                <NavLink
+                  to="/admin/workshops"
+                  className={() =>
+                    location.pathname.startsWith('/admin/workshops')
+                      ? 'nav-link active'
+                      : 'nav-link'
+                  }
+                >
+                  Workshops
+                </NavLink>
+              ) : null}
+              {showEventsAdmin ? (
+                <NavLink
+                  to="/admin/events"
+                  className={() =>
+                    location.pathname.startsWith('/admin/events')
+                      ? 'nav-link active'
+                      : 'nav-link'
+                  }
+                >
+                  Events
+                </NavLink>
+              ) : null}
+              {showScanAdmin ? (
+                <NavLink
+                  to="/admin/scan"
+                  className={() =>
+                    onScanPage ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Scan
+                </NavLink>
+              ) : null}
+            </nav>
+          </>
         ) : null}
         {authError ? (
           <div className="banner banner-error" role="alert">

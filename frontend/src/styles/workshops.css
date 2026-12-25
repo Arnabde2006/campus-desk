@@ -431,6 +431,43 @@
   border-color: var(--ink);
 }
 
+/* In-app QR scanner */
+.scanner-frame {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  background-color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.scanner-frame-idle {
+  background-color: var(--bg);
+}
+
+.scanner-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scanner-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-muted);
+  background-color: var(--bg);
+}
+
 @media (min-width: 600px) {
   .ticket-row {
     flex-direction: row;
