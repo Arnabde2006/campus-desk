@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { fetchMe } from '../lib/api.js';
+import { clearReturnPath } from '../lib/navigation.js';
 import { supabase, supabaseConfigError } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
@@ -89,6 +90,7 @@ export function AuthProvider({ children }) {
         if (error) {
           setAuthError('Could not restore your session. Please sign in again.');
           setSession(null);
+          clearReturnPath();
         } else {
           setSession(data.session || null);
         }
@@ -114,6 +116,7 @@ export function AuthProvider({ children }) {
           setProfileLoading(false);
           writeStudentPreviewStorage(false);
           setStudentPreview(false);
+          clearReturnPath();
         }
       }
     );
@@ -318,6 +321,7 @@ export function AuthProvider({ children }) {
         setProfileError(null);
         writeStudentPreviewStorage(false);
         setStudentPreview(false);
+        clearReturnPath();
       }
     } catch {
       setAuthError('Could not sign out cleanly. Please try again.');

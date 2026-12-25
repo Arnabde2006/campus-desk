@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   readStudentPreviewStorage,
   useAuth,
 } from '../context/AuthContext.jsx';
+import { consumeReturnPath } from '../lib/navigation.js';
 import { isHeadAdmin } from '../lib/permissions.js';
 
 export default function AuthCallbackPage() {
@@ -22,6 +23,7 @@ export default function AuthCallbackPage() {
 
   const [callbackError, setCallbackError] = useState(null);
   const [timedOut, setTimedOut] = useState(false);
+  const redirectedRef = useRef(false);
 
   const oauthError =
     searchParams.get('error_description') || searchParams.get('error');
@@ -48,6 +50,7 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     if (
+      redirectedRef.current ||
       oauthError ||
       authLoading ||
       !user ||
@@ -58,8 +61,15 @@ export default function AuthCallbackPage() {
       return;
     }
 
+    redirectedRef.current = true;
     if (profileComplete === false) {
       navigate('/profile', { replace: true });
+      return;
+    }
+
+    const returnPath = consumeReturnPath();
+    if (returnPath) {
+      navigate(returnPath, { replace: true });
     } else if (
       isHeadAdmin(profile) &&
       !studentPreview &&

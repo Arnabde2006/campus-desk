@@ -148,6 +148,21 @@ export function rejectAdminBooking(accessToken, bookingId) {
   });
 }
 
+export function getAdminBookingForCheckin(accessToken, bookingId, signal) {
+  return request(`/api/admin/bookings/${bookingId}`, {
+    method: 'GET',
+    accessToken,
+    signal,
+  });
+}
+
+export function markBookingAttended(accessToken, bookingId) {
+  return request(`/api/admin/bookings/${bookingId}/attend`, {
+    method: 'POST',
+    accessToken,
+  });
+}
+
 // Student activity
 export function getMyActivity(accessToken, signal) {
   return request('/api/me/activity', { method: 'GET', accessToken, signal });

@@ -1,4 +1,13 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import AuthPanel from './components/AuthPanel.jsx';
 import Layout from './components/Layout.jsx';
 import {
@@ -6,8 +15,14 @@ import {
   readStudentPreviewStorage,
   useAuth,
 } from './context/AuthContext.jsx';
+import {
+  clearReturnPath,
+  peekReturnPath,
+  saveReturnPath,
+} from './lib/navigation.js';
 import { hasAnyPermission, isHeadAdmin } from './lib/permissions.js';
 import ActivityPage from './pages/ActivityPage.jsx';
+import AdminCheckinPage from './pages/AdminCheckinPage.jsx';
 import AdminEventApplicantsPage from './pages/AdminEventApplicantsPage.jsx';
 import AdminEventJudgingPage from './pages/AdminEventJudgingPage.jsx';
 import AdminEventsPage from './pages/AdminEventsPage.jsx';
@@ -25,6 +40,7 @@ import WorkshopDetailPage from './pages/WorkshopDetailPage.jsx';
 import WorkshopsPage from './pages/WorkshopsPage.jsx';
 
 function RequireProfileComplete({ children }) {
+  const navigate = useNavigate();
   const {
     user,
     authLoading,
@@ -34,6 +50,24 @@ function RequireProfileComplete({ children }) {
     profileError,
     studentPreview,
   } = useAuth();
+
+  const readyToRedirect =
+    Boolean(user) &&
+    !authLoading &&
+    !profileLoading &&
+    !profileError &&
+    profileComplete === true;
+  const redirectingRef = useRef(false);
+
+  useEffect(() => {
+    if (!readyToRedirect || redirectingRef.current) return;
+    const savedPath = peekReturnPath();
+    if (savedPath) {
+      redirectingRef.current = true;
+      clearReturnPath();
+      navigate(savedPath, { replace: true });
+    }
+  }, [readyToRedirect, navigate]);
 
   if (
     authLoading ||
@@ -59,13 +93,16 @@ function RequireProfileComplete({ children }) {
     return <Navigate to="/profile" replace />;
   }
 
-  // Head admin lands straight on /admin/workshops unless previewing the student site.
+  // Head admin lands straight on /admin/workshops unless previewing the student site
+  // or returning to a saved check-in link.
   if (
     user &&
     !profileError &&
     isHeadAdmin(profile) &&
     !studentPreview &&
-    !readStudentPreviewStorage()
+    !readStudentPreviewStorage() &&
+    !redirectingRef.current &&
+    !peekReturnPath()
   ) {
     return <Navigate to="/admin/workshops" replace />;
   }
@@ -138,7 +175,8 @@ function RequireStudent({ children }) {
   return children;
 }
 
-function AccessGate({ check, message, children }) {
+function AccessGate({ check, message, saveIntendedPath = false, children }) {
+  const location = useLocation();
   const {
     user,
     authLoading,
@@ -147,6 +185,17 @@ function AccessGate({ check, message, children }) {
     profileError,
     refreshProfile,
   } = useAuth();
+
+  const currentPath = `${location.pathname}${location.search}`;
+
+  useEffect(() => {
+    if (!saveIntendedPath || authLoading) return;
+    if (!user) {
+      saveReturnPath(currentPath);
+    } else if (!profileLoading && !profileError) {
+      clearReturnPath();
+    }
+  }, [saveIntendedPath, authLoading, user, profileLoading, profileError, currentPath]);
 
   if (authLoading || (user && profileLoading)) {
     return (
@@ -221,11 +270,12 @@ function AccessGate({ check, message, children }) {
   return children;
 }
 
-function RequirePermission({ permissions, children }) {
+function RequirePermission({ permissions, saveIntendedPath = false, children }) {
   return (
     <AccessGate
       check={(profile) => hasAnyPermission(profile, permissions)}
       message="You do not have permission to view this section."
+      saveIntendedPath={saveIntendedPath}
     >
       {children}
     </AccessGate>
@@ -337,6 +387,14 @@ function AppRoutes() {
           element={
             <RequirePermission permissions={['manage_bookings']}>
               <AdminWorkshopBookingsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/admin/checkin/:bookingId"
+          element={
+            <RequirePermission permissions={['manage_bookings']} saveIntendedPath>
+              <AdminCheckinPage />
             </RequirePermission>
           }
         />
