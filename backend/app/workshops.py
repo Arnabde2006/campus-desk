@@ -200,7 +200,8 @@ def _admin_row_to_workshop(row: tuple[Any, ...]) -> dict[str, Any]:
         "pending_count": row[9],
         "confirmed_count": row[10],
         "waitlisted_count": row[11],
-        "total_bookings": row[12],
+        "attended_count": row[12],
+        "total_bookings": row[13],
     }
 
 
@@ -354,6 +355,7 @@ def list_admin_workshops(
                         COUNT(b.id) FILTER (WHERE b.status = 'pending') AS pending_count,
                         COUNT(b.id) FILTER (WHERE b.status = 'confirmed') AS confirmed_count,
                         COUNT(b.id) FILTER (WHERE b.status = 'waitlisted') AS waitlisted_count,
+                        COUNT(b.id) FILTER (WHERE b.status = 'attended') AS attended_count,
                         COUNT(b.id) AS total_bookings
                     FROM public.workshops w
                     LEFT JOIN public.bookings b
@@ -426,7 +428,7 @@ def create_admin_workshop(
         logger.exception("Failed to create workshop")
         raise AppError(503, "database_unavailable", "Unable to create workshop right now.")
 
-    return _admin_row_to_workshop((*row, 0, 0, 0, 0))
+    return _admin_row_to_workshop((*row, 0, 0, 0, 0, 0))
 
 
 @router.patch("/admin/workshops/{workshop_id}")
@@ -553,6 +555,7 @@ def update_admin_workshop(
                         COUNT(id) FILTER (WHERE status = 'pending'),
                         COUNT(id) FILTER (WHERE status = 'confirmed'),
                         COUNT(id) FILTER (WHERE status = 'waitlisted'),
+                        COUNT(id) FILTER (WHERE status = 'attended'),
                         COUNT(id)
                     FROM public.bookings
                     WHERE workshop_id = %s
@@ -633,10 +636,11 @@ def list_admin_workshop_bookings(
     pending_count = sum(1 for r in booking_rows if r[3] == "pending")
     confirmed_count = sum(1 for r in booking_rows if r[3] == "confirmed")
     waitlisted_count = sum(1 for r in booking_rows if r[3] == "waitlisted")
+    attended_count = sum(1 for r in booking_rows if r[3] == "attended")
 
     return {
         "workshop": _admin_row_to_workshop(
-            (*workshop_row, pending_count, confirmed_count, waitlisted_count, len(booking_rows))
+            (*workshop_row, pending_count, confirmed_count, waitlisted_count, attended_count, len(booking_rows))
         ),
         "bookings": [
             {

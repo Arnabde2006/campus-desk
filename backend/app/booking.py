@@ -514,6 +514,190 @@ def reject_booking(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
     return {"status": "rejected", "promoted": promoted}
 
 
+def get_booking_for_checkin(booking_id: UUID) -> dict[str, object]:
+    """Read-only lookup for the attendance check-in page.
+
+    Returns only student name, roll number, department, year, workshop, and
+    booking status (no email or phone). Never modifies any row.
+    """
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        b.id,
+                        b.status,
+                        b.created_at,
+                        p.name,
+                        p.roll_no,
+                        p.department,
+                        p.year,
+                        w.id,
+                        w.title,
+                        w.venue,
+                        w.starts_at,
+                        w.seats_total,
+                        w.seats_taken,
+                        now() >= w.starts_at - interval '24 hours',
+                        now() <= w.starts_at + interval '24 hours'
+                    FROM public.bookings b
+                    JOIN public.profiles p ON p.id = b.student_id
+                    JOIN public.workshops w ON w.id = b.workshop_id
+                    WHERE b.id = %s
+                    """,
+                    (booking_id,),
+                )
+                row = cur.fetchone()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to look up booking for check-in")
+        raise AppError(503, "database_unavailable", "Unable to load pass right now.")
+
+    if row is None:
+        raise AppError(
+            status_code=404,
+            code="booking_not_found",
+            message="Unknown pass. No booking matches this code.",
+        )
+
+    bid = str(row[0])
+    current_status = row[1]
+    window_open = bool(row[13]) and bool(row[14])
+    return {
+        "id": bid,
+        "pass_code": bid[:8].upper(),
+        "status": current_status,
+        "created_at": row[2].isoformat(),
+        "student": {
+            "name": row[3],
+            "roll_no": row[4],
+            "department": row[5],
+            "year": row[6],
+        },
+        "workshop": {
+            "id": str(row[7]),
+            "title": row[8],
+            "venue": row[9],
+            "starts_at": row[10].isoformat(),
+            "seats_total": row[11],
+            "seats_taken": row[12],
+        },
+        "checkin_window_open": window_open,
+        "can_mark_attended": current_status == "confirmed" and window_open,
+    }
+
+
+def mark_attended(booking_id: UUID, admin_id: UUID) -> dict[str, object]:
+    """Mark a confirmed booking as attended during the check-in window.
+
+    Locking order matches approve_booking and reject_booking:
+    1. Read workshop_id without a lock.
+    2. Lock the workshop row FOR UPDATE and check the [-24h, +24h] window.
+    3. Re-read the booking row FOR UPDATE before checking status.
+    Attended keeps its seat: seats_taken is unchanged and no waitlist promotion runs.
+    """
+    del admin_id
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT workshop_id
+                    FROM public.bookings
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+                lookup = cur.fetchone()
+                if lookup is None:
+                    raise AppError(
+                        status_code=404,
+                        code="booking_not_found",
+                        message="Unknown pass. No booking matches this code.",
+                    )
+                workshop_id = lookup[0]
+
+                cur.execute(
+                    """
+                    SELECT
+                        now() >= starts_at - interval '24 hours',
+                        now() <= starts_at + interval '24 hours'
+                    FROM public.workshops
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (workshop_id,),
+                )
+                workshop = cur.fetchone()
+                if workshop is None:
+                    raise AppError(404, "workshop_not_found", "Workshop not found.")
+
+                after_window_start, before_window_end = bool(workshop[0]), bool(workshop[1])
+
+                cur.execute(
+                    """
+                    SELECT status
+                    FROM public.bookings
+                    WHERE id = %s
+                      AND workshop_id = %s
+                    FOR UPDATE
+                    """,
+                    (booking_id, workshop_id),
+                )
+                booking_row = cur.fetchone()
+                if booking_row is None:
+                    raise AppError(
+                        status_code=404,
+                        code="booking_not_found",
+                        message="Unknown pass. No booking matches this code.",
+                    )
+
+                current_status = booking_row[0]
+                if current_status == "attended":
+                    raise AppError(
+                        status_code=409,
+                        code="already_attended",
+                        message="This pass has already been checked in.",
+                    )
+                if current_status != "confirmed":
+                    raise AppError(
+                        status_code=409,
+                        code="not_confirmed",
+                        message=(
+                            f"Only confirmed bookings can be marked attended "
+                            f"(current status: {current_status})."
+                        ),
+                    )
+                if not (after_window_start and before_window_end):
+                    raise AppError(
+                        status_code=409,
+                        code="outside_checkin_window",
+                        message=(
+                            "Check-in is only allowed from 24 hours before the "
+                            "workshop starts until 24 hours after."
+                        ),
+                    )
+
+                cur.execute(
+                    """
+                    UPDATE public.bookings
+                    SET status = 'attended'
+                    WHERE id = %s
+                    """,
+                    (booking_id,),
+                )
+            conn.commit()
+    except (psycopg.Error, OSError):
+        logger.exception("Failed to mark booking attended")
+        raise AppError(
+            503,
+            "database_unavailable",
+            "Unable to mark attendance right now.",
+        )
+
+    return {"status": "attended"}
+
+
 @router.post("/workshops/{workshop_id}/book")
 def book_seat_route(
     workshop_id: UUID,
@@ -530,6 +714,22 @@ def cancel_booking_route(
 ) -> dict[str, object]:
     enforce_rate_limit("booking", user.id)
     return cancel_booking(workshop_id=workshop_id, student_id=user.id)
+
+
+@router.get("/admin/bookings/{booking_id}")
+def get_booking_checkin_route(
+    booking_id: UUID,
+    _user: AuthenticatedUser = Depends(require_permission("manage_bookings")),
+) -> dict[str, object]:
+    return get_booking_for_checkin(booking_id=booking_id)
+
+
+@router.post("/admin/bookings/{booking_id}/attend")
+def mark_attended_route(
+    booking_id: UUID,
+    user: AuthenticatedUser = Depends(require_permission("manage_bookings")),
+) -> dict[str, object]:
+    return mark_attended(booking_id=booking_id, admin_id=user.id)
 
 
 @router.post("/admin/bookings/{booking_id}/approve")
