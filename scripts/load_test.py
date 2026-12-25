@@ -401,6 +401,7 @@ def _verify_db(database_url: str, workshop_id: str) -> dict[str, int]:
                 """
                 SELECT
                     COUNT(*) FILTER (WHERE status = 'confirmed'),
+                    COUNT(*) FILTER (WHERE status = 'attended'),
                     COUNT(*) FILTER (WHERE status = 'waitlisted'),
                     COUNT(*)
                 FROM public.bookings
@@ -408,13 +409,17 @@ def _verify_db(database_url: str, workshop_id: str) -> dict[str, int]:
                 """,
                 (workshop_id,),
             )
-            confirmed_db, waitlisted_db, total_db = (int(v) for v in cur.fetchone())
+            confirmed_db, attended_db, waitlisted_db, total_db = (
+                int(v) for v in cur.fetchone()
+            )
 
     return {
         "seats_total": seats_total,
         "seats_taken": seats_taken,
         "confirmed_db": confirmed_db,
+        "attended_db": attended_db,
         "waitlisted_db": waitlisted_db,
+        "occupied_db": confirmed_db + attended_db,
         "total_db": total_db,
     }
 
@@ -646,14 +651,15 @@ def main() -> int:
 
         db_stats = _verify_db(cfg.database_url, resources.workshop_id)
         integrity_ok = (
-            db_stats["seats_taken"] == db_stats["confirmed_db"]
+            db_stats["seats_taken"] == db_stats["occupied_db"]
             and 0 <= db_stats["seats_taken"] <= cfg.seats
-            and db_stats["confirmed_db"] <= cfg.seats
+            and db_stats["occupied_db"] <= cfg.seats
         )
         print("\n--- DB Verification ---")
         print(f"seats_total:   {db_stats['seats_total']}")
         print(f"seats_taken:   {db_stats['seats_taken']}")
         print(f"confirmed_db:  {db_stats['confirmed_db']}")
+        print(f"attended_db:   {db_stats['attended_db']}")
         print(f"waitlisted_db: {db_stats['waitlisted_db']}")
         print(f"Integrity:     {'PASS' if integrity_ok else 'FAIL'}")
 

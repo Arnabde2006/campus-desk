@@ -168,12 +168,13 @@ def db_factory(test_db_url: str):
                     """
                     SELECT COUNT(*)
                     FROM public.bookings
-                    WHERE workshop_id = %s AND status = 'confirmed'
+                    WHERE workshop_id = %s
+                      AND status IN ('confirmed', 'attended')
                     """,
                     (workshop_id,),
                 )
-                confirmed_count = cur.fetchone()[0]
-        return seats_total, seats_taken, confirmed_count
+                occupied_count = cur.fetchone()[0]
+        return seats_total, seats_taken, occupied_count
 
     def get_booking(workshop_id, student_id):
         with get_connection() as conn:
