@@ -260,6 +260,177 @@
   gap: 12px;
 }
 
+/* Ticket-stub QR pass */
+.ticket-with-pass {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ticket-with-pass .ticket-row {
+  border: none;
+  border-radius: 0;
+}
+
+.ticket-with-pass .ticket-row:hover {
+  background-color: var(--bg);
+}
+
+.ticket-with-pass .qr-pass {
+  border: none;
+  border-top: 1px dashed var(--border-strong);
+  border-radius: 0;
+}
+
+.qr-pass {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.qr-pass-info {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px dashed var(--border-strong);
+  background-color: var(--bg);
+}
+
+.qr-pass-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.qr-pass-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.qr-pass-code-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.qr-pass-code-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.qr-pass-code {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.qr-pass-stub {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background-color: var(--surface);
+}
+
+.qr-pass-frame {
+  display: inline-flex;
+  padding: 4px;
+  background-color: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  line-height: 0;
+}
+
+.qr-pass-frame svg {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+
+.qr-pass-stub-code {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+/* Admin booking summary & search toolbar */
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary-stat-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.summary-stat-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.table-search {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.table-count {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.pass-code-link {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.pass-code-link:hover {
+  border-color: var(--ink);
+}
+
 @media (min-width: 600px) {
   .ticket-row {
     flex-direction: row;
@@ -280,5 +451,23 @@
 
   .ticket-body {
     padding: 14px 16px;
+  }
+
+  .qr-pass {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .qr-pass-info {
+    flex: 1;
+    justify-content: center;
+    border-bottom: none;
+    border-right: 1px dashed var(--border-strong);
+    padding: 18px 20px;
+  }
+
+  .qr-pass-stub {
+    padding: 18px 22px;
+    flex-shrink: 0;
   }
 }
