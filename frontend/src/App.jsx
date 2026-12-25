@@ -400,7 +400,7 @@ function AppRoutes() {
           }
         />
         <Route
-          path="/admin/scan"
+          path="/admin/workshops/:workshopId/scan"
           element={
             <RequirePermission permissions={['manage_bookings']}>
               <AdminScanPage />

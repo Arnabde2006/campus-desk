@@ -164,11 +164,21 @@ export default function AdminWorkshopBookingsPage() {
           Back to admin workshops
         </Link>
 
-        <h1 className="page-title">{workshop.title}</h1>
-        <p className="page-lead" style={{ marginBottom: '16px' }}>
-          {workshop.venue} — starts {formatIstDateTime(workshop.starts_at)} (
-          {workshop.approval_mode} mode)
-        </p>
+        <div className="admin-header-row" style={{ marginBottom: '16px' }}>
+          <div>
+            <h1 className="page-title">{workshop.title}</h1>
+            <p className="page-lead" style={{ marginBottom: 0 }}>
+              {workshop.venue} — starts {formatIstDateTime(workshop.starts_at)} (
+              {workshop.approval_mode} mode)
+            </p>
+          </div>
+          <Link
+            to={`/admin/workshops/${workshop.id}/scan`}
+            className="btn btn-primary"
+          >
+            Scan passes
+          </Link>
+        </div>
 
         <div className="card">
           <div className="card-body">

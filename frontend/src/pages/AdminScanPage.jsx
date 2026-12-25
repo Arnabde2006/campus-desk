@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import QrScanner from 'qr-scanner';
 import CheckinDetailsCard from '../components/CheckinDetailsCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   getAdminBookingForCheckin,
+  listAdminWorkshops,
   markBookingAttended,
 } from '../lib/api.js';
 import {
@@ -67,6 +68,7 @@ function getCameraErrorMessage(err) {
 }
 
 export default function AdminScanPage() {
+  const { workshopId } = useParams();
   const { accessToken } = useAuth();
 
   const videoRef = useRef(null);
@@ -78,6 +80,10 @@ export default function AdminScanPage() {
   const activeBookingIdRef = useRef(null);
   const activeInvalidRawRef = useRef(null);
 
+  const [workshop, setWorkshop] = useState(null);
+  const [workshopLoading, setWorkshopLoading] = useState(true);
+  const [workshopError, setWorkshopError] = useState(null);
+
   const [cameraState, setCameraState] = useState('idle'); // idle | starting | scanning | paused
   const [cameraError, setCameraError] = useState(null);
 
@@ -87,10 +93,46 @@ export default function AdminScanPage() {
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState(null);
   const [invalidPassNotice, setInvalidPassNotice] = useState(false);
+  const [wrongWorkshopTitle, setWrongWorkshopTitle] = useState(null);
 
   const [record, setRecord] = useState(null);
   const [marking, setMarking] = useState(false);
   const [actionNotice, setActionNotice] = useState(null);
+
+  const loadWorkshop = useCallback(
+    async (signal) => {
+      if (!accessToken || !workshopId) return;
+      setWorkshopLoading(true);
+      setWorkshopError(null);
+      try {
+        const list = await listAdminWorkshops(accessToken, signal);
+        const match = Array.isArray(list)
+          ? list.find((item) => String(item.id) === String(workshopId))
+          : null;
+        if (!match) {
+          setWorkshop(null);
+          setWorkshopError('Workshop not found.');
+        } else {
+          setWorkshop(match);
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        setWorkshop(null);
+        setWorkshopError(err?.message || 'Could not load workshop details.');
+      } finally {
+        if (!signal || !signal.aborted) {
+          setWorkshopLoading(false);
+        }
+      }
+    },
+    [accessToken, workshopId]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadWorkshop(controller.signal);
+    return () => controller.abort();
+  }, [loadWorkshop]);
 
   const destroyScanner = useCallback(() => {
     startAttemptIdRef.current += 1;
@@ -137,6 +179,7 @@ export default function AdminScanPage() {
     setLookupLoading(false);
     setLookupError(null);
     setInvalidPassNotice(false);
+    setWrongWorkshopTitle(null);
     setActionNotice(null);
   }, []);
 
@@ -156,6 +199,7 @@ export default function AdminScanPage() {
       setLookupLoading(true);
       setLookupError(null);
       setInvalidPassNotice(false);
+      setWrongWorkshopTitle(null);
       setActionNotice(null);
       setRecord(null);
 
@@ -166,7 +210,13 @@ export default function AdminScanPage() {
           controller.signal
         );
         if (!mountedRef.current || controller.signal.aborted) return;
-        setRecord(result);
+
+        if (String(result.workshop?.id) !== String(workshopId)) {
+          setWrongWorkshopTitle(result.workshop?.title || 'another workshop');
+          setRecord(null);
+        } else {
+          setRecord(result);
+        }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (!mountedRef.current) return;
@@ -181,7 +231,7 @@ export default function AdminScanPage() {
         }
       }
     },
-    [accessToken]
+    [accessToken, workshopId]
   );
 
   const handleDecode = useCallback(
@@ -204,6 +254,7 @@ export default function AdminScanPage() {
         pauseScanner();
         setRecord(null);
         setLookupError(null);
+        setWrongWorkshopTitle(null);
         setActionNotice(null);
         setInvalidPassNotice(true);
         return;
@@ -229,7 +280,6 @@ export default function AdminScanPage() {
     setManualError(null);
     clearResult();
 
-    // Dispose any existing instance before starting a fresh attempt.
     const previous = scannerRef.current;
     scannerRef.current = null;
     if (previous) {
@@ -257,7 +307,6 @@ export default function AdminScanPage() {
       hasCamera = false;
     }
 
-    // If user left the page, hid the tab, or tapped Stop while checking cameras.
     if (
       attemptId !== startAttemptIdRef.current ||
       !mountedRef.current ||
@@ -477,22 +526,85 @@ export default function AdminScanPage() {
     };
   }, [destroyScanner]);
 
+  if (workshopLoading) {
+    return (
+      <section className="card" aria-live="polite">
+        <div className="card-header">
+          <h1 className="card-title">Loading scanner</h1>
+          <span className="status-badge status-pending">
+            <span className="status-dot" aria-hidden="true" />
+            Loading
+          </span>
+        </div>
+        <div className="card-body">
+          <p style={{ margin: 0 }}>Loading workshop details.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (workshopError || !workshop) {
+    return (
+      <div>
+        <Link to="/admin/workshops" className="back-link">
+          Back to workshops
+        </Link>
+        <section className="card" role="alert">
+          <div className="card-header">
+            <h1 className="card-title">Workshop unavailable</h1>
+            <span className="status-badge status-error">
+              <span className="status-dot" aria-hidden="true" />
+              Error
+            </span>
+          </div>
+          <div className="card-body">
+            <p style={{ margin: 0 }}>{workshopError || 'Workshop not found.'}</p>
+          </div>
+          <div className="card-footer">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => loadWorkshop()}
+            >
+              Retry
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   const hasActiveResult =
-    lookupLoading || Boolean(lookupError) || invalidPassNotice || Boolean(record);
+    lookupLoading ||
+    Boolean(lookupError) ||
+    invalidPassNotice ||
+    Boolean(wrongWorkshopTitle) ||
+    Boolean(record);
   const cameraActive = cameraState === 'starting' || cameraState === 'scanning';
 
   return (
     <div className="stack">
       <div>
         <Link to="/admin/workshops" className="back-link">
-          Back to admin workshops
+          Back to workshops
         </Link>
 
-        <h1 className="page-title">Scan passes</h1>
-        <p className="page-lead" style={{ marginBottom: '16px' }}>
-          Scan a student QR pass using the rear camera. Scanning only looks up the
-          pass and never changes attendance until you tap Mark attended.
-        </p>
+        <div className="admin-header-row" style={{ marginBottom: '16px' }}>
+          <div>
+            <h1 className="page-title">{workshop.title}</h1>
+            <p className="page-lead" style={{ marginBottom: 0 }}>
+              Scan passes for this workshop using the rear camera. Scanning only
+              looks up the pass and never changes attendance until you tap Mark
+              attended.
+            </p>
+          </div>
+          <Link
+            to={`/admin/workshops/${workshop.id}/bookings`}
+            className="btn"
+          >
+            Bookings
+          </Link>
+        </div>
 
         {cameraError ? (
           <div className="banner banner-error" role="alert">
@@ -505,11 +617,7 @@ export default function AdminScanPage() {
             <h2 className="card-title">Camera scanner</h2>
             <span
               className={`status-badge ${
-                cameraState === 'scanning'
-                  ? 'status-ok'
-                  : cameraState === 'starting' || cameraState === 'paused'
-                    ? 'status-pending'
-                    : 'status-pending'
+                cameraState === 'scanning' ? 'status-ok' : 'status-pending'
               }`}
             >
               <span className="status-dot" aria-hidden="true" />
@@ -612,6 +720,30 @@ export default function AdminScanPage() {
             <p style={{ margin: 0 }}>
               This QR code does not match a Campus Desk check-in link for this site.
             </p>
+          </div>
+          <div className="card-footer">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleScanNext}
+            >
+              Scan next
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {wrongWorkshopTitle ? (
+        <section className="card" role="alert">
+          <div className="card-header">
+            <h2 className="card-title">Wrong workshop</h2>
+            <span className="status-badge status-error">
+              <span className="status-dot" aria-hidden="true" />
+              Mismatch
+            </span>
+          </div>
+          <div className="card-body">
+            <p style={{ margin: 0 }}>This pass is for {wrongWorkshopTitle}</p>
           </div>
           <div className="card-footer">
             <button

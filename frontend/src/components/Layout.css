@@ -175,19 +175,7 @@
   font-weight: 500;
 }
 
-.mobile-scan-bar {
-  margin-bottom: 14px;
-}
-
-.mobile-scan-cta {
-  width: 100%;
-}
-
 @media (min-width: 600px) {
-  .mobile-scan-bar {
-    display: none;
-  }
-
   .preview-mode-inner {
     padding: 8px 20px;
   }

@@ -460,72 +460,140 @@ export default function AdminWorkshopsPage() {
           </div>
         </section>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Workshop</th>
-                <th>Schedule (IST)</th>
-                <th>Mode</th>
-                <th>Seats</th>
-                <th>Queue</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {workshops.map((workshop) => (
-                <tr key={workshop.id}>
-                  <td>
-                    <div className="cell-title">{workshop.title}</div>
+        <>
+          <div className="admin-workshop-cards">
+            {workshops.map((workshop) => (
+              <article key={workshop.id} className="card">
+                <div className="card-header">
+                  <div>
+                    <h2 className="card-title">{workshop.title}</h2>
                     <div className="cell-sub">{workshop.venue}</div>
-                  </td>
-                  <td className="mono">
-                    <div>{formatIstDateTime(workshop.starts_at)}</div>
-                    <div className="cell-sub">
-                      Closes {formatIstDateTime(workshop.booking_closes_at)}
-                    </div>
-                  </td>
-                  <td>
-                    <span className="tag-plain">{workshop.approval_mode}</span>
-                  </td>
-                  <td style={{ minWidth: '150px' }}>
-                    <SeatProgressBar
-                      taken={workshop.seats_taken}
-                      total={workshop.seats_total}
-                    />
-                  </td>
-                  <td className="mono">
-                    <div>Pending: {workshop.pending_count}</div>
-                    <div className="cell-sub">
-                      Waitlisted: {workshop.waitlisted_count}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="btn-row">
-                      {canManageWorkshops ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => openEdit(workshop)}
-                        >
-                          Edit
-                        </button>
-                      ) : null}
-                      {canManageBookings ? (
-                        <Link
-                          to={`/admin/workshops/${workshop.id}/bookings`}
-                          className="btn btn-sm"
-                        >
-                          Bookings
-                        </Link>
-                      ) : null}
-                    </div>
-                  </td>
+                  </div>
+                  <span className="tag-plain">{workshop.approval_mode}</span>
+                </div>
+                <div className="card-body">
+                  <div className="cell-sub mono" style={{ marginTop: 0, marginBottom: '10px' }}>
+                    <div>Starts {formatIstDateTime(workshop.starts_at)}</div>
+                    <div>Closes {formatIstDateTime(workshop.booking_closes_at)}</div>
+                  </div>
+                  <SeatProgressBar
+                    taken={workshop.seats_taken}
+                    total={workshop.seats_total}
+                  />
+                  <div className="cell-sub mono" style={{ marginTop: '10px' }}>
+                    Pending: {workshop.pending_count} · Waitlisted:{' '}
+                    {workshop.waitlisted_count}
+                  </div>
+                </div>
+                <div className="card-footer">
+                  <div className="btn-row" style={{ width: '100%' }}>
+                    {canManageBookings ? (
+                      <Link
+                        to={`/admin/workshops/${workshop.id}/scan`}
+                        className="btn btn-primary"
+                        style={{ flex: '1 1 140px' }}
+                      >
+                        Scan passes
+                      </Link>
+                    ) : null}
+                    {canManageBookings ? (
+                      <Link
+                        to={`/admin/workshops/${workshop.id}/bookings`}
+                        className="btn"
+                      >
+                        Bookings
+                      </Link>
+                    ) : null}
+                    {canManageWorkshops ? (
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => openEdit(workshop)}
+                      >
+                        Edit
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="table-wrap admin-workshop-table">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Workshop</th>
+                  <th>Schedule (IST)</th>
+                  <th>Mode</th>
+                  <th>Seats</th>
+                  <th>Queue</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {workshops.map((workshop) => (
+                  <tr key={workshop.id}>
+                    <td>
+                      <div className="cell-title">{workshop.title}</div>
+                      <div className="cell-sub">{workshop.venue}</div>
+                    </td>
+                    <td className="mono">
+                      <div>{formatIstDateTime(workshop.starts_at)}</div>
+                      <div className="cell-sub">
+                        Closes {formatIstDateTime(workshop.booking_closes_at)}
+                      </div>
+                    </td>
+                    <td>
+                      <span className="tag-plain">{workshop.approval_mode}</span>
+                    </td>
+                    <td style={{ minWidth: '150px' }}>
+                      <SeatProgressBar
+                        taken={workshop.seats_taken}
+                        total={workshop.seats_total}
+                      />
+                    </td>
+                    <td className="mono">
+                      <div>Pending: {workshop.pending_count}</div>
+                      <div className="cell-sub">
+                        Waitlisted: {workshop.waitlisted_count}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="btn-row">
+                        {canManageWorkshops ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => openEdit(workshop)}
+                          >
+                            Edit
+                          </button>
+                        ) : null}
+                        {canManageBookings ? (
+                          <Link
+                            to={`/admin/workshops/${workshop.id}/bookings`}
+                            className="btn btn-sm"
+                          >
+                            Bookings
+                          </Link>
+                        ) : null}
+                        {canManageBookings ? (
+                          <Link
+                            to={`/admin/workshops/${workshop.id}/scan`}
+                            className="btn btn-sm btn-primary"
+                          >
+                            Scan passes
+                          </Link>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
