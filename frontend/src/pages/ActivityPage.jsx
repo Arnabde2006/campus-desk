@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingStatusBadge from '../components/BookingStatusBadge.jsx';
+import QrPass from '../components/QrPass.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getMyActivity } from '../lib/api.js';
 import { formatIstDateParts, formatIstDateTime } from '../lib/time.js';
@@ -105,12 +106,9 @@ export default function ActivityPage() {
           <div className="ticket-list">
             {activity.bookings.map((item) => {
               const parts = formatIstDateParts(item.starts_at);
-              return (
-                <Link
-                  key={item.booking_id}
-                  to={`/workshops/${item.workshop_id}`}
-                  className="ticket-row"
-                >
+              const isConfirmed = item.status === 'confirmed';
+              const rowContent = (
+                <>
                   <div className="ticket-stub">
                     <div className="ticket-date-group">
                       <span className="ticket-day">{parts.day}</span>
@@ -130,6 +128,30 @@ export default function ActivityPage() {
                       </span>
                     </div>
                   </div>
+                </>
+              );
+
+              if (isConfirmed) {
+                return (
+                  <article key={item.booking_id} className="ticket-with-pass">
+                    <Link
+                      to={`/workshops/${item.workshop_id}`}
+                      className="ticket-row"
+                    >
+                      {rowContent}
+                    </Link>
+                    <QrPass bookingId={item.booking_id} />
+                  </article>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.booking_id}
+                  to={`/workshops/${item.workshop_id}`}
+                  className="ticket-row"
+                >
+                  {rowContent}
                 </Link>
               );
             })}

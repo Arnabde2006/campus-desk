@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import BookingStatusBadge, {
   getBookingStatusInfo,
 } from '../components/BookingStatusBadge.jsx';
+import QrPass from '../components/QrPass.jsx';
 import SeatProgressBar from '../components/SeatProgressBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
@@ -235,6 +236,12 @@ export default function WorkshopDetailPage() {
         {statusInfo ? (
           <div className={`banner banner-${statusInfo.tone}`} role="status">
             <strong>{statusInfo.headline}.</strong> {statusInfo.nextStep}
+          </div>
+        ) : null}
+
+        {workshop.my_booking?.status === 'confirmed' ? (
+          <div style={{ marginBottom: '16px' }}>
+            <QrPass bookingId={workshop.my_booking.id} />
           </div>
         ) : null}
 
