@@ -268,6 +268,9 @@ export default function AdminScanPage() {
     [lookupBooking, pauseScanner]
   );
 
+  const decodeRef = useRef(handleDecode);
+  decodeRef.current = handleDecode;
+
   const stopCamera = useCallback(() => {
     destroyScanner();
     if (mountedRef.current) {
@@ -335,7 +338,7 @@ export default function AdminScanPage() {
 
     let scanner;
     try {
-      scanner = new QrScanner(videoEl, handleDecode, {
+      scanner = new QrScanner(videoEl, (result) => decodeRef.current(result), {
         preferredCamera: 'environment',
         highlightScanRegion: true,
         highlightCodeOutline: true,
@@ -526,7 +529,7 @@ export default function AdminScanPage() {
     };
   }, [destroyScanner]);
 
-  if (workshopLoading) {
+  if (workshopLoading && !workshop) {
     return (
       <section className="card" aria-live="polite">
         <div className="card-header">
