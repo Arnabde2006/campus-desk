@@ -90,226 +90,227 @@ export default function AuthPanel({
   }
 
   const busy = submitting || signingIn;
+  const headingText = mode === 'signin' ? title : 'Create account';
 
   return (
-    <section className="card auth-card">
-      <div className="card-header">
-        <h2 className="card-title">{title}</h2>
-        <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+    <section className="auth-plain" aria-labelledby="auth-heading">
+      <h2 id="auth-heading" className="auth-heading">
+        {headingText}
+      </h2>
+
+      {subtitle ? (
+        <p className="auth-subtitle">{subtitle}</p>
+      ) : null}
+
+      {mode === 'signin' ? (
+        <p className="auth-jump">
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === 'signin'}
-            className={mode === 'signin' ? 'nav-link active' : 'nav-link'}
-            onClick={() => switchMode('signin')}
-            disabled={busy}
+            className="text-link-button"
+            onClick={() => {
+              demoBoxRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              });
+              demoBoxRef.current?.focus({ preventScroll: true });
+            }}
           >
-            Sign in
+            Reviewing? Use a demo account
           </button>
+        </p>
+      ) : null}
+
+      {formError ? (
+        <div className="banner banner-error" role="alert">
+          {formError}
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="field-list">
+          <div className="field">
+            <label className="field-label" htmlFor={`auth-email-${mode}`}>
+              Email
+            </label>
+            <input
+              id={`auth-email-${mode}`}
+              name="email"
+              type="email"
+              autoComplete="email"
+              className={`input${fieldErrors.email ? ' input-error' : ''}`}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError('email');
+              }}
+              disabled={busy}
+              required
+            />
+            {fieldErrors.email ? (
+              <span className="field-error">{fieldErrors.email}</span>
+            ) : null}
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor={`auth-password-${mode}`}>
+              Password
+            </label>
+            <PasswordInput
+              id={`auth-password-${mode}`}
+              name="password"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError('password');
+              }}
+              disabled={busy}
+              required
+              hasError={Boolean(fieldErrors.password)}
+            />
+            {mode === 'signup' ? (
+              <span className="field-hint">Minimum 8 characters.</span>
+            ) : null}
+            {fieldErrors.password ? (
+              <span className="field-error">{fieldErrors.password}</span>
+            ) : null}
+          </div>
+
+          {mode === 'signup' ? (
+            <div className="field">
+              <label className="field-label" htmlFor="auth-confirm-password">
+                Confirm password
+              </label>
+              <PasswordInput
+                id="auth-confirm-password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  clearFieldError('confirmPassword');
+                }}
+                disabled={busy}
+                required
+                hasError={Boolean(fieldErrors.confirmPassword)}
+              />
+              {fieldErrors.confirmPassword ? (
+                <span className="field-error">
+                  {fieldErrors.confirmPassword}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="auth-actions">
+            <button
+              type="submit"
+              className="btn btn-primary auth-submit"
+              disabled={busy}
+            >
+              {submitting
+                ? mode === 'signin'
+                  ? 'Signing in...'
+                  : 'Creating account...'
+                : mode === 'signin'
+                  ? 'Sign in'
+                  : 'Create account'}
+            </button>
+
+            {mode === 'signin' ? (
+              <button
+                type="button"
+                className="text-link-button"
+                onClick={() => setShowForgotNote((prev) => !prev)}
+                disabled={busy}
+              >
+                Forgot password?
+              </button>
+            ) : null}
+          </div>
+
+          {mode === 'signin' && showForgotNote ? (
+            <div
+              className="banner banner-pending"
+              role="status"
+              style={{ marginBottom: 0 }}
+            >
+              Email arnabde085@gmail.com from your registered address to reset it.
+            </div>
+          ) : null}
+        </div>
+      </form>
+
+      <div className="auth-divider" role="separator">
+        <span>or</span>
+      </div>
+
+      <button
+        type="button"
+        className="btn auth-google"
+        onClick={signInWithGoogle}
+        disabled={busy}
+      >
+        {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
+      </button>
+
+      <p className="auth-mode-switch">
+        {mode === 'signin' ? (
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === 'signup'}
-            className={mode === 'signup' ? 'nav-link active' : 'nav-link'}
+            className="text-link-button"
             onClick={() => switchMode('signup')}
             disabled={busy}
           >
-            Create account
+            New here? Create an account
           </button>
-        </div>
-      </div>
+        ) : (
+          <button
+            type="button"
+            className="text-link-button"
+            onClick={() => switchMode('signin')}
+            disabled={busy}
+          >
+            Already have an account? Sign in
+          </button>
+        )}
+      </p>
 
-      <div className="card-body">
-        {subtitle ? (
-          <p style={{ marginTop: 0, marginBottom: mode === 'signin' ? '10px' : '16px', color: 'var(--ink-muted)', fontSize: '14px' }}>
-            {subtitle}
-          </p>
-        ) : null}
-
-        {mode === 'signin' ? (
-          <p style={{ marginTop: 0, marginBottom: '16px', fontSize: '13px' }}>
-            <button
-              type="button"
-              className="text-link-button"
-              onClick={() => {
-                demoBoxRef.current?.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'center',
-                });
-                demoBoxRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              Reviewing? Use a demo account
-            </button>
-          </p>
-        ) : null}
-
-        {formError ? (
-          <div className="banner banner-error" role="alert">
-            {formError}
-          </div>
-        ) : null}
-
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="field-list">
-            <div className="field">
-              <label className="field-label" htmlFor={`auth-email-${mode}`}>
-                Email
-              </label>
-              <input
-                id={`auth-email-${mode}`}
-                name="email"
-                type="email"
-                autoComplete="email"
-                className={`input${fieldErrors.email ? ' input-error' : ''}`}
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  clearFieldError('email');
-                }}
-                disabled={busy}
-                required
-              />
-              {fieldErrors.email ? (
-                <span className="field-error">{fieldErrors.email}</span>
-              ) : null}
-            </div>
-
-            <div className="field">
-              <label className="field-label" htmlFor={`auth-password-${mode}`}>
-                Password
-              </label>
-              <PasswordInput
-                id={`auth-password-${mode}`}
-                name="password"
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearFieldError('password');
-                }}
-                disabled={busy}
-                required
-                hasError={Boolean(fieldErrors.password)}
-              />
-              {mode === 'signup' ? (
-                <span className="field-hint">Minimum 8 characters.</span>
-              ) : null}
-              {fieldErrors.password ? (
-                <span className="field-error">{fieldErrors.password}</span>
-              ) : null}
-            </div>
-
-            {mode === 'signup' ? (
-              <div className="field">
-                <label className="field-label" htmlFor="auth-confirm-password">
-                  Confirm password
-                </label>
-                <PasswordInput
-                  id="auth-confirm-password"
-                  name="confirmPassword"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    clearFieldError('confirmPassword');
-                  }}
-                  disabled={busy}
-                  required
-                  hasError={Boolean(fieldErrors.confirmPassword)}
-                />
-                {fieldErrors.confirmPassword ? (
-                  <span className="field-error">
-                    {fieldErrors.confirmPassword}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="auth-actions">
-              <button
-                type="submit"
-                className="btn btn-primary auth-submit"
-                disabled={busy}
-              >
-                {submitting
-                  ? mode === 'signin'
-                    ? 'Signing in...'
-                    : 'Creating account...'
-                  : mode === 'signin'
-                    ? 'Sign in'
-                    : 'Create account'}
-              </button>
-
-              {mode === 'signin' ? (
+      {mode === 'signin' ? (
+        <div
+          id="demo-accounts"
+          ref={demoBoxRef}
+          tabIndex={-1}
+          className="demo-plain"
+          aria-label="Demo accounts for testing"
+        >
+          <h3 className="demo-plain-title">Demo accounts for testing</h3>
+          <ul className="demo-plain-list">
+            {DEMO_ACCOUNTS.map((account) => (
+              <li key={account.email} className="demo-plain-row">
+                <div className="demo-info">
+                  <span className="demo-role">{account.role}</span>
+                  <span className="demo-cred mono">{account.email}</span>
+                  <span className="demo-cred mono">{account.password}</span>
+                </div>
                 <button
                   type="button"
-                  className="text-link-button"
-                  onClick={() => setShowForgotNote((prev) => !prev)}
+                  className="demo-use-link"
                   disabled={busy}
+                  onClick={() => {
+                    setEmail(account.email);
+                    setPassword(account.password);
+                    setFormError(null);
+                    setFieldErrors({});
+                  }}
                 >
-                  Forgot password?
+                  Use
                 </button>
-              ) : null}
-            </div>
-
-            {mode === 'signin' && showForgotNote ? (
-              <div className="banner banner-pending" role="status" style={{ marginBottom: 0 }}>
-                Email arnabde085@gmail.com from your registered address to reset it.
-              </div>
-            ) : null}
-          </div>
-        </form>
-
-        <div className="auth-divider" role="separator">
-          <span>or</span>
+              </li>
+            ))}
+          </ul>
         </div>
-
-        <button
-          type="button"
-          className="btn auth-google"
-          onClick={signInWithGoogle}
-          disabled={busy}
-        >
-          {signingIn ? 'Redirecting to Google...' : 'Continue with Google'}
-        </button>
-
-        {mode === 'signin' ? (
-          <div
-            id="demo-accounts"
-            ref={demoBoxRef}
-            tabIndex={-1}
-            className="demo-box"
-            aria-label="Demo accounts for testing"
-          >
-            <h3 className="demo-box-title">Demo accounts for testing</h3>
-            <ul className="demo-list">
-              {DEMO_ACCOUNTS.map((account) => (
-                <li key={account.email} className="demo-row">
-                  <div className="demo-info">
-                    <span className="demo-role">{account.role}</span>
-                    <span className="demo-cred mono">{account.email}</span>
-                    <span className="demo-cred mono">{account.password}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword(account.password);
-                      setFormError(null);
-                      setFieldErrors({});
-                    }}
-                  >
-                    Use
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
     </section>
   );
 }

@@ -344,17 +344,41 @@ export default function HomePage() {
   const isTeamMember = isAdminUser || isCoordinator;
   const showAdminButton = isTeamMember && hasAnyAdminAccess(profile);
 
+  if (!user) {
+    return (
+      <div className="signin-layout">
+        <div className="signin-form-col">
+          <AuthPanel />
+        </div>
+
+        <section className="signin-intro" aria-labelledby="home-title">
+          <h1 id="home-title" className="page-title">
+            Campus Desk
+          </h1>
+          <p className="page-lead signin-lead">
+            One place for college workshop seat booking and event submissions.
+          </p>
+
+          <h2 className="how-it-works-title">How it works</h2>
+          <ol className="how-it-works-list">
+            <li>Sign in and complete your profile.</li>
+            <li>Book a workshop seat or apply for an event.</li>
+            <li>Show your pass, or submit your entry before the deadline.</li>
+          </ol>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="stack">
       <section>
         <h1 className="page-title">Campus Desk</h1>
         <p className="page-lead">
-          {user
-            ? 'One place for college workshop seat booking and event submissions.'
-            : 'One place for college workshop seat booking and event submissions. Sign in or create an account to set up your student profile.'}
+          One place for college workshop seat booking and event submissions.
         </p>
 
-        {user && profileError ? (
+        {profileError ? (
           <div className="card" role="alert">
             <div className="card-header">
               <h2 className="card-title">Could not load your profile</h2>
@@ -376,7 +400,7 @@ export default function HomePage() {
               </button>
             </div>
           </div>
-        ) : user && profile ? (
+        ) : profile ? (
           isTeamMember ? (
             <div className="card">
               <div className="card-header">
@@ -452,9 +476,7 @@ export default function HomePage() {
               <StudentHomeSections accessToken={accessToken} />
             </div>
           )
-        ) : (
-          <AuthPanel />
-        )}
+        ) : null}
       </section>
 
       <section className="feature-list" aria-label="Campus Desk modules">
