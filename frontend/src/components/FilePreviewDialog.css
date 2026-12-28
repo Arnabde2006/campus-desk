@@ -20,6 +20,8 @@
 
 .preview-dialog::backdrop {
   background-color: rgba(20, 20, 19, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
 .preview-header {
