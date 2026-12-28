@@ -11,14 +11,15 @@ College events often use Google Forms for registrations. Google Forms has no bui
 ## Features by role
 
 ### Student
-- Sign in with Google or email/password (no email confirmation flow).
+- Sign in with Google or email/password (no email confirmation flow) from a two-panel sign-in screen shared across signed-out home and protected pages.
+- Switch between sign-in and create-account modes using a text link (`New here? Create an account` / `Already have an account? Sign in`).
 - Complete and edit student profile (name, roll number, department, year, phone).
 - Change password on `/profile` (for non-demo email accounts).
-- Student home shows **Your upcoming** and **Closing soon** (up to 3 items each).
+- Signed-in home shows the newest 3 active notices at the top (rendered as plain text with optional date-only `event_date`; hidden if none exist or if loading fails without blocking the rest of the page), plus **Your upcoming** and **Closing soon** (up to 3 items each).
 - Browse upcoming workshops and past booked workshops with all times in IST.
-- Book, cancel (in-page confirmation), request approval in manual mode, or join a FIFO waitlist in auto mode, with plain-language status messages.
+- Book, cancel (in-page confirmation), request approval in manual mode, or join a FIFO waitlist in auto mode, with plain-language status messages and bold sentence-case status labels.
 - Download an `.ics` calendar file for confirmed bookings (notes that the 1-hour end time is an estimate).
-- Confirmed bookings show a ticket-stub QR entry pass (200px QR code on a white background plus an 8-character pass code) on the workshop detail page and **My Activity**. Attended bookings stay visible without the QR code.
+- Confirmed bookings show a ticket-stub QR entry pass (200px QR code on a white background, an 8-character pass code, and a rotated `CONFIRMED` stamp) on the workshop detail page and **My Activity**. Attended bookings stay visible without the QR code.
 - Browse events, apply before submissions open, upload or replace an entry (PDF, PNG, JPG, or WebP, max 2 MB) with a caption, and preview submitted files in an in-page dialog.
 - View published results (`RANK()`, showing own average and rank plus top 3).
 - Track bookings and event applications on **My Activity** (`/activity`).
@@ -26,23 +27,27 @@ College events often use Google Forms for registrations. Google Forms has no bui
 
 ### Coordinator
 - Assigned one or more permissions: `manage_workshops`, `manage_bookings`, `manage_events`, `judge_entries`, `publish_results`.
-- Sees only the admin sections and actions allowed by their permissions.
+- Sees the **Notices** section on the signed-in home page and only the admin sections and actions allowed by their permissions.
 - `manage_workshops`: create and edit workshops (no delete; `seats_total` cannot go below `seats_taken`; `approval_mode` locks once bookings exist).
-- `manage_bookings`: view workshop bookings with student details, pass code, search (pass code, name, email, or roll number), and attended count; approve, reject, or mark confirmed bookings as attended. Opening `/admin/checkin/:bookingId` is read-only (shows name, roll number, department, year, workshop, and status—no email or phone); marking attended is allowed only for `confirmed` bookings from 24 hours before `starts_at` until 24 hours after, and keeps the seat counted without promoting waitlisted students. Signed-out visitors to a check-in link return there after login (internal paths only, 10-minute expiry, cleared on logout).
+- `manage_bookings`: view workshop bookings with student details, pass code, search (pass code, name, email, or roll number), and attended count; approve, reject, or mark confirmed bookings as attended.
+  - Opening `/admin/checkin/:bookingId` is read-only (shows name, roll number, department, year, workshop, and status—no email or phone); marking attended is allowed only for `confirmed` bookings from 24 hours before `starts_at` until 24 hours after, and keeps the seat counted without promoting waitlisted students.
+  - Signed-out visitors to a check-in link return there after login (internal paths only, 10-minute expiry, cleared on logout).
+  - Scan passes with the in-app rear-camera scanner at `/admin/workshops/:workshopId/scan`, opened from the **Scan passes** button on each workshop row on `/admin/workshops` (stacked cards on phones with no sideways scrolling) and on `/admin/workshops/:workshopId/bookings`. There is no separate `Scan` tab in any top bar, sub-nav, or phone menu. The camera starts only when **Start scanning** is tapped, stops on **Stop scanning**, unmount, or tab hide (including async starts), accepts only `<origin>/admin/checkin/<valid UUID>` (never navigates), ignores repeat reads while a result is showing, shows `This pass is for <title>` without **Mark attended** for a different workshop, keeps the result visible after **Mark attended** until **Scan next** is tapped, and includes a paste-link fallback for denied/missing cameras.
 - `manage_events`: create and edit events (no delete; dates lock after results are published) and view applicants.
 - `judge_entries`: view blind entries in an in-page dialog (Previous/Next navigation, unsaved-score guard) and save `0`–`10` scores. Cannot view `/applicants` without `manage_events`.
 - `publish_results`: publish results after the submission deadline once every submission has at least one score.
 
 ### Head admin
-- Holds all permissions and uses a simplified top bar (`Workshops`, `Events`, `Team`, `Profile`, `Log out`), landing on `/admin/workshops`.
+- Holds all permissions and uses a simplified top bar (`Workshops`, `Events`, `Notices`, `Team`, `Profile`, `Log out`), landing on `/admin/workshops`. On phones (`< 600px`), `Notices` sits inside the **Menu** panel alongside `Profile` and `Log out`.
 - Footer **View student site** link switches to the student navigation with a **Back to admin** bar (persists across refreshes in the same tab, clears on logout).
+- Manage announcements on `/admin/notices`: create notices (title max 100 chars, plain-text body max 500 chars, optional date-only `event_date`, required `show_until` in the future on create), view **Active** / **Expired** status, edit (may set `show_until` to the past to hide/expire a notice), and delete with an in-page confirmation (`DELETE` exists only for notices).
 - Manage coordinators on `/admin/team` by looking up a completed profile by email (shows name and roll number to confirm), updating permissions, or removing them back to `student`.
 - Shows a warning when granting both `manage_events` and `judge_entries` to the same coordinator (still allowed).
 - Nobody can create, modify, or remove an `admin` from the site.
 
 ## Demo accounts
 
-These accounts hold test data only. They are also listed on the Sign in tab with **Use** buttons that fill the form without signing in. Password change is hidden for these accounts.
+These accounts hold test data only. They are also listed in the right panel of the sign-in screen with **Use** buttons that fill the form without signing in. Password change is hidden for these accounts.
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -52,13 +57,25 @@ These accounts hold test data only. They are also listed on the Sign in tab with
 
 ## Screenshots
 
-![Home](docs/screenshots/home.png)
+<img src="docs/screenshots/home.png" alt="Signed-out Campus Desk two-panel sign-in screen with email, password, Google sign-in, demo accounts, and how it works" width="720" />
 
-![Workshop booking](docs/screenshots/workshop.png)
+Signed-out sign-in screen with the form panel on the left and demo accounts plus steps on the right.
 
-![Blind judging](docs/screenshots/judging.png)
+<img src="docs/screenshots/student-home.png" alt="Signed-in demo student home page showing the active Notices card, welcome actions, Your upcoming, and Closing soon" width="720" />
 
-![Admin panel](docs/screenshots/admin.png)
+Demo student home page with an active notice card at the top, upcoming items, and closing deadlines.
+
+<img src="docs/screenshots/workshop.png" alt="Confirmed workshop booking page for Web Development with React displaying the ticket-stub QR entry pass, CONFIRMED stamp, and 8-character pass code" width="720" />
+
+Confirmed booking showing the 200px QR entry pass, pass code, and rotated CONFIRMED stamp without personal data.
+
+<img src="docs/screenshots/admin.png" alt="Head admin Workshops page showing Notices in the top bar, seat usage, and Edit, Bookings, and Scan passes actions" width="720" />
+
+Head admin Workshops page with seat usage, Notices in the top bar, and the Scan passes button.
+
+<img src="docs/screenshots/judging.png" alt="Blind judging file preview dialog showing Entry #1, caption, submitted photo, blurred backdrop, and score input set to 9.4" width="720" />
+
+Blind judging pop-up showing a submitted photo, blurred backdrop, and score input without student identity.
 
 ## How crowd handling works
 
@@ -87,7 +104,7 @@ Each run was a single concurrent burst of **50** booking requests from one machi
 
 ## Stack and architecture
 
-- **Frontend:** React 19, Vite 6 (JSX), `react-router-dom`, `@supabase/supabase-js`, `qrcode.react` (pinned)
+- **Frontend:** React 19, Vite 6 (JSX), `react-router-dom`, `@supabase/supabase-js`, `qrcode.react` (pinned `4.2.0`), `qr-scanner` (pinned `1.4.2`)
 - **Backend:** FastAPI, `psycopg` v3 (plain parameterised SQL, no ORM, `prepare_threshold=None` for Supabase's transaction pooler on port `6543`), `PyJWT[crypto]`, `httpx`
 - **Database, Auth, Storage:** Supabase PostgreSQL, Supabase Auth (Google OAuth and email/password with asymmetric JWT signing keys), Supabase Storage (private `submissions` bucket)
 - **Hosting:** Single Vercel project using Vercel Services (`vercel.json`, region `dub1`)
@@ -109,13 +126,17 @@ flowchart LR
 - **Database access:** Row Level Security is enabled on all tables with no public policies. Only the backend connects to PostgreSQL.
 - **Private bucket:** `submissions` is private (2 MB max, `application/pdf`, `image/png`, `image/jpeg`, `image/webp`). Every upload uses a new opaque path `{event_id}/{application_id}/{uuid4().hex}.{ext}` with no upsert. `SUPABASE_SECRET_KEY` stays on the server (sent via `apikey`). On finalise, the backend verifies path ownership and checks the stored file's real size and MIME type. Rejected and replaced files are deleted best-effort.
 - **Blind judging:** before results are published, judging responses omit `name`, `email`, `roll_no`, `student_id`, `application_id`, `file_path`, and original filenames. Judges view files through 5-minute signed URLs.
+- **Plain-text notices:** notice titles and bodies are rendered strictly as text, never HTML.
 - **Errors:** all API errors return `{ "error": { "code", "message" } }` with no stack traces. Passwords go only to Supabase Auth.
 - **Rate limiting:** PostgreSQL `rate_limits` table with one atomic `INSERT ... ON CONFLICT` using the database clock (`now()`), shared across Vercel serverless instances. Limits only `book` + `cancel` combined, `apply`, and `upload-url` + submission finalise combined at 10 requests per minute per authenticated user (`429` with `Retry-After`). If the limiter query fails, it logs the error and allows the request (fail-open); booking and submission rules still protect the data.
 
 ## Local setup (PowerShell)
 
 ### 1. Supabase setup
-1. In **SQL Editor**, run `supabase/schema.sql` and then every file in `supabase/migrations/` in filename order.
+1. In **SQL Editor**, run `supabase/schema.sql` and then every file in `supabase/migrations/` in filename order:
+   - `20261223_add_team_roles.sql`
+   - `20261225_add_rate_limits.sql`
+   - `20261228_add_notices.sql`
 2. In **Authentication -> Sign In / Providers**, enable **Google** (with your OAuth Client ID and Secret) and **Email** with **Confirm email** turned off.
 3. In **Authentication -> URL Configuration**, add redirect URLs:
    - `http://localhost:5173/auth/callback`
@@ -157,7 +178,7 @@ npm run dev
 Open `http://localhost:5173`. Vite proxies `/api` to `http://127.0.0.1:8000`.
 
 ### 5. Run tests
-Use a **separate** test database. `conftest.py` skips tests when `TEST_DATABASE_URL` is unset, refuses to run if it matches `DATABASE_URL` in `.env`, and automatically applies `supabase/migrations/*.sql` to the test database.
+Use a **separate** test database. `conftest.py` skips tests when `TEST_DATABASE_URL` is unset, refuses to run if it matches `DATABASE_URL` in `.env`, and automatically applies `supabase/migrations/*.sql` in filename order to the test database.
 
 ```powershell
 cd backend
@@ -178,6 +199,9 @@ where email = 'your-email@example.com';
 
 ## Known limitations
 
-- Rate limiting covers only write endpoints (`book` + `cancel`, `apply`, and `upload-url` + finalise) per user; reads, auth, profile, team, health, and IP-based traffic are not rate-limited.
-- No email password reset flow (resets are handled via `arnabde085@gmail.com`).
-- The database is hosted in Ireland (West EU).
+- Rate limiting covers only write endpoints (`book` + `cancel`, `apply`, and `upload-url` + finalise) per user; reads, auth, profile, team, notices, health, and IP-based traffic are not rate-limited.
+
+## Future improvements
+
+- Email password reset flow (resets are currently handled via `arnabde085@gmail.com`).
+- Moving the Supabase database from Ireland (West EU) to an Indian region (and matching the Vercel function region).
