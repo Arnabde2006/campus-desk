@@ -125,6 +125,16 @@ export default function Layout() {
                   Events
                 </NavLink>
                 <NavLink
+                  to="/admin/notices"
+                  className={() =>
+                    location.pathname.startsWith('/admin/notices')
+                      ? 'nav-link active'
+                      : 'nav-link'
+                  }
+                >
+                  Notices
+                </NavLink>
+                <NavLink
                   to="/admin/team"
                   className={() =>
                     location.pathname.startsWith('/admin/team')
@@ -204,6 +214,17 @@ export default function Layout() {
                     className="mobile-menu-panel"
                     role="menu"
                   >
+                    <NavLink
+                      to="/admin/notices"
+                      role="menuitem"
+                      className={() =>
+                        location.pathname.startsWith('/admin/notices')
+                          ? 'mobile-menu-item active'
+                          : 'mobile-menu-item'
+                      }
+                    >
+                      Notices
+                    </NavLink>
                     <NavLink
                       to="/profile"
                       role="menuitem"

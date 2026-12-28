@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import AuthPanel from '../components/AuthPanel.jsx';
 import { getBookingStatusInfo } from '../components/BookingStatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getMyActivity, listEvents, listWorkshops } from '../lib/api.js';
+import { getMyActivity, listEvents, listNotices, listWorkshops } from '../lib/api.js';
 import {
   firstAdminRoute,
   hasAnyAdminAccess,
   isHeadAdmin,
 } from '../lib/permissions.js';
-import { formatIstDateTime } from '../lib/time.js';
+import { formatDateOnly, formatIstDateTime } from '../lib/time.js';
 
 const ACTIVE_BOOKING_STATUSES = new Set([
   'pending',
@@ -117,6 +117,80 @@ function buildClosingSoonItems(workshopsData, eventsData, nowMs) {
 
   items.sort((a, b) => a.sortAt - b.sortAt);
   return items.slice(0, 3);
+}
+
+function NoticesSection({ accessToken }) {
+  const [notices, setNotices] = useState([]);
+
+  useEffect(() => {
+    if (!accessToken) {
+      setNotices([]);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    listNotices(accessToken, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setNotices(Array.isArray(result) ? result : []);
+        }
+      })
+      .catch(() => {
+        // Hide notices quietly if loading fails so the rest of the page works.
+        if (!controller.signal.aborted) {
+          setNotices([]);
+        }
+      });
+
+    return () => controller.abort();
+  }, [accessToken]);
+
+  if (notices.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="card" aria-label="Notices" style={{ marginBottom: '16px' }}>
+      <div className="card-header">
+        <h2 className="card-title">Notices</h2>
+      </div>
+      <div className="card-body">
+        <ul className="home-feed-list" style={{ borderTop: 'none' }}>
+          {notices.map((notice, index) => (
+            <li
+              key={notice.id}
+              style={{
+                paddingTop: index === 0 ? 0 : '12px',
+                paddingBottom: index === notices.length - 1 ? 0 : '12px',
+                borderBottom:
+                  index === notices.length - 1 ? 'none' : '1px solid var(--border)',
+              }}
+            >
+              <div className="home-feed-main" style={{ gap: '4px' }}>
+                <span className="home-feed-title">{notice.title}</span>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    color: 'var(--ink)',
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'break-word',
+                  }}
+                >
+                  {notice.body}
+                </p>
+                {notice.event_date ? (
+                  <span className="home-feed-meta mono">
+                    Date: {formatDateOnly(notice.event_date)}
+                  </span>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
 }
 
 function StudentHomeSections({ accessToken }) {
@@ -349,6 +423,10 @@ export default function HomePage() {
   return (
     <div className="stack">
       <section>
+        {!isAdminUser && profile ? (
+          <NoticesSection accessToken={accessToken} />
+        ) : null}
+
         <h1 className="page-title">Campus Desk</h1>
         <p className="page-lead">
           One place for college workshop seat booking and event submissions.

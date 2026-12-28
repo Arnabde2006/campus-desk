@@ -340,3 +340,35 @@ export function removeCoordinator(accessToken, userId) {
     accessToken,
   });
 }
+
+// Notices
+export function listNotices(accessToken, signal) {
+  return request('/api/notices', { method: 'GET', accessToken, signal });
+}
+
+export function listAdminNotices(accessToken, signal) {
+  return request('/api/admin/notices', { method: 'GET', accessToken, signal });
+}
+
+export function createAdminNotice(accessToken, data) {
+  return request('/api/admin/notices', {
+    method: 'POST',
+    accessToken,
+    body: data,
+  });
+}
+
+export function updateAdminNotice(accessToken, noticeId, data) {
+  return request(`/api/admin/notices/${noticeId}`, {
+    method: 'PATCH',
+    accessToken,
+    body: data,
+  });
+}
+
+export function deleteAdminNotice(accessToken, noticeId) {
+  return request(`/api/admin/notices/${noticeId}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}

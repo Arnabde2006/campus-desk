@@ -26,6 +26,7 @@ import AdminCheckinPage from './pages/AdminCheckinPage.jsx';
 import AdminEventApplicantsPage from './pages/AdminEventApplicantsPage.jsx';
 import AdminEventJudgingPage from './pages/AdminEventJudgingPage.jsx';
 import AdminEventsPage from './pages/AdminEventsPage.jsx';
+import AdminNoticesPage from './pages/AdminNoticesPage.jsx';
 import AdminScanPage from './pages/AdminScanPage.jsx';
 import AdminTeamPage from './pages/AdminTeamPage.jsx';
 import AdminWorkshopBookingsPage from './pages/AdminWorkshopBookingsPage.jsx';
@@ -426,6 +427,14 @@ function AppRoutes() {
             >
               <AdminEventJudgingPage />
             </RequirePermission>
+          }
+        />
+        <Route
+          path="/admin/notices"
+          element={
+            <RequireAdmin>
+              <AdminNoticesPage />
+            </RequireAdmin>
           }
         />
         <Route

@@ -39,6 +39,21 @@ function partsMap(formatter, date) {
   return out;
 }
 
+const dateOnlyFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: IST_TIME_ZONE,
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
+export function formatDateOnly(isoDate) {
+  const trimmed = String(isoDate || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return '-';
+  const parsed = new Date(`${trimmed}T00:00:00+05:30`);
+  if (Number.isNaN(parsed.getTime())) return '-';
+  return dateOnlyFormatter.format(parsed);
+}
+
 export function formatIstDateTime(isoString) {
   if (!isoString) return '-';
   const date = new Date(isoString);
