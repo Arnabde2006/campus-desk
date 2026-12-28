@@ -343,29 +343,7 @@ export default function HomePage() {
   const showAdminButton = isTeamMember && hasAnyAdminAccess(profile);
 
   if (!user) {
-    return (
-      <div className="signin-layout">
-        <div className="signin-form-col">
-          <AuthPanel />
-        </div>
-
-        <section className="signin-intro" aria-labelledby="home-title">
-          <h1 id="home-title" className="page-title">
-            Campus Desk
-          </h1>
-          <p className="page-lead signin-lead">
-            One place for college workshop seat booking and event submissions.
-          </p>
-
-          <h2 className="how-it-works-title">How it works</h2>
-          <ol className="how-it-works-list">
-            <li>Sign in and complete your profile.</li>
-            <li>Book a workshop seat or apply for an event.</li>
-            <li>Show your pass, or submit your entry before the deadline.</li>
-          </ol>
-        </section>
-      </div>
-    );
+    return <AuthPanel />;
   }
 
   return (
