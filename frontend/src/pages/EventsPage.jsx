@@ -16,7 +16,6 @@ function EventPhaseBadge({ phase }) {
   const meta = PHASE_BADGE[phase] || { label: phase, tone: 'pending' };
   return (
     <span className={`status-badge status-${meta.tone}`}>
-      <span className="status-dot" aria-hidden="true" />
       {meta.label}
     </span>
   );
@@ -60,7 +59,6 @@ export default function EventsPage() {
         <div className="card-header">
           <h1 className="card-title">Events</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -77,7 +75,6 @@ export default function EventsPage() {
         <div className="card-header">
           <h1 className="card-title">Could not load events</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>

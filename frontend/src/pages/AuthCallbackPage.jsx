@@ -97,7 +97,6 @@ export default function AuthCallbackPage() {
         <div className="card-header">
           <h1 className="card-title">Sign-in failed</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -119,7 +118,6 @@ export default function AuthCallbackPage() {
         <div className="card-header">
           <h1 className="card-title">Could not load profile</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -146,7 +144,6 @@ export default function AuthCallbackPage() {
         <div className="card-header">
           <h1 className="card-title">No active sign-in session</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Notice
           </span>
         </div>
@@ -170,7 +167,6 @@ export default function AuthCallbackPage() {
       <div className="card-header">
         <h1 className="card-title">Completing sign-in</h1>
         <span className="status-badge status-pending">
-          <span className="status-dot" aria-hidden="true" />
           Loading
         </span>
       </div>

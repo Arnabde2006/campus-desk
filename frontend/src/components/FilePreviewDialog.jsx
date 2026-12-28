@@ -205,7 +205,6 @@ export default function FilePreviewDialog({
         {urlState.status === 'loading' ? (
           <div className="preview-state" aria-live="polite">
             <span className="status-badge status-pending">
-              <span className="status-dot" aria-hidden="true" />
               Loading
             </span>
             <span>Loading file preview...</span>

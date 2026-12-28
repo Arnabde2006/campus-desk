@@ -169,7 +169,6 @@ export default function EventDetailPage() {
         <div className="card-header">
           <h1 className="card-title">Loading event</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -190,7 +189,6 @@ export default function EventDetailPage() {
           <div className="card-header">
             <h1 className="card-title">Event unavailable</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -222,7 +220,6 @@ export default function EventDetailPage() {
         <h1 className="page-title">{eventData.title}</h1>
         <div className="ticket-badges" style={{ marginBottom: '16px' }}>
           <span className={`status-badge status-${phaseMeta.tone}`}>
-            <span className="status-dot" aria-hidden="true" />
             {phaseMeta.label}
           </span>
           {eventData.submission ? (
@@ -301,7 +298,6 @@ export default function EventDetailPage() {
           <div className="card-header">
             <h2 className="card-title">Submitted</h2>
             <span className="status-badge status-ok">
-              <span className="status-dot" aria-hidden="true" />
               Received
             </span>
           </div>
@@ -418,7 +414,6 @@ export default function EventDetailPage() {
           <div className="card-header">
             <h2 className="card-title">Results</h2>
             <span className="status-badge status-ok">
-              <span className="status-dot" aria-hidden="true" />
               Published
             </span>
           </div>

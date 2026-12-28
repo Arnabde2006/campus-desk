@@ -79,7 +79,6 @@ function RequireProfileComplete({ children }) {
         <div className="card-header">
           <h1 className="card-title">Campus Desk</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -127,7 +126,6 @@ function RequireStudent({ children }) {
         <div className="card-header">
           <h1 className="card-title">Loading</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -153,7 +151,6 @@ function RequireStudent({ children }) {
         <div className="card-header">
           <h1 className="card-title">Could not verify profile</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -204,7 +201,6 @@ function AccessGate({ check, message, saveIntendedPath = false, children }) {
         <div className="card-header">
           <h1 className="card-title">Checking access</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -230,7 +226,6 @@ function AccessGate({ check, message, saveIntendedPath = false, children }) {
         <div className="card-header">
           <h1 className="card-title">Could not verify access</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -252,7 +247,6 @@ function AccessGate({ check, message, saveIntendedPath = false, children }) {
         <div className="card-header">
           <h1 className="card-title">Access denied</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             403
           </span>
         </div>
@@ -302,7 +296,6 @@ function ConfigErrorScreen({ message }) {
           <div className="card-header">
             <h1 className="card-title">Configuration required</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>

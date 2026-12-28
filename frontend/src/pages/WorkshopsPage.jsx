@@ -29,12 +29,10 @@ function WorkshopTicket({ workshop }) {
               <BookingStatusBadge status={workshop.my_booking.status} />
             ) : !workshop.booking_open ? (
               <span className="status-badge status-error">
-                <span className="status-dot" aria-hidden="true" />
                 Closed
               </span>
             ) : isFull ? (
               <span className="status-badge status-pending">
-                <span className="status-dot" aria-hidden="true" />
                 Full
               </span>
             ) : null}
@@ -100,7 +98,6 @@ export default function WorkshopsPage() {
         <div className="card-header">
           <h1 className="card-title">Workshops</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -117,7 +114,6 @@ export default function WorkshopsPage() {
         <div className="card-header">
           <h1 className="card-title">Could not load workshops</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>

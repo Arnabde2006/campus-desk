@@ -232,7 +232,6 @@ function StudentHomeSections({ accessToken }) {
                       </span>
                     </div>
                     <span className={`status-badge status-${item.tone}`}>
-                      <span className="status-dot" aria-hidden="true" />
                       {item.statusLabel}
                     </span>
                   </Link>
@@ -328,7 +327,6 @@ export default function HomePage() {
         <div className="card-header">
           <h1 className="card-title">Campus Desk</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -383,7 +381,6 @@ export default function HomePage() {
             <div className="card-header">
               <h2 className="card-title">Could not load your profile</h2>
               <span className="status-badge status-error">
-                <span className="status-dot" aria-hidden="true" />
                 Error
               </span>
             </div>
@@ -405,10 +402,6 @@ export default function HomePage() {
             <div className="card">
               <div className="card-header">
                 <h2 className="card-title">Welcome back, {profile.name}</h2>
-                <span className="status-badge status-ok">
-                  <span className="status-dot" aria-hidden="true" />
-                  Signed in
-                </span>
               </div>
               <div className="card-body">
                 <dl className="kv-grid">
@@ -453,10 +446,6 @@ export default function HomePage() {
               <div className="card">
                 <div className="card-header">
                   <h2 className="card-title">Welcome back, {profile.name}</h2>
-                  <span className="status-badge status-ok">
-                    <span className="status-dot" aria-hidden="true" />
-                    Signed in
-                  </span>
                 </div>
                 <div className="card-footer">
                   <div className="btn-row">

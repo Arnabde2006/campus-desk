@@ -240,7 +240,6 @@ export default function ProfilePage() {
         <div className="card-header">
           <h1 className="card-title">Loading profile</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -266,7 +265,6 @@ export default function ProfilePage() {
         <div className="card-header">
           <h1 className="card-title">Could not load profile</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -386,12 +384,10 @@ export default function ProfilePage() {
             </h2>
             {profileComplete ? (
               <span className="status-badge status-ok">
-                <span className="status-dot" aria-hidden="true" />
                 Complete
               </span>
             ) : (
               <span className="status-badge status-pending">
-                <span className="status-dot" aria-hidden="true" />
                 Required
               </span>
             )}

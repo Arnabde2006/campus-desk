@@ -119,7 +119,6 @@ export default function AdminWorkshopBookingsPage() {
         <div className="card-header">
           <h1 className="card-title">Loading bookings</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -140,7 +139,6 @@ export default function AdminWorkshopBookingsPage() {
           <div className="card-header">
             <h1 className="card-title">Could not load bookings</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>

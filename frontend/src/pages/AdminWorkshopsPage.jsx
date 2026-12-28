@@ -425,7 +425,6 @@ export default function AdminWorkshopsPage() {
           <div className="card-header">
             <h2 className="card-title">Workshops</h2>
             <span className="status-badge status-pending">
-              <span className="status-dot" aria-hidden="true" />
               Loading
             </span>
           </div>
@@ -438,7 +437,6 @@ export default function AdminWorkshopsPage() {
           <div className="card-header">
             <h2 className="card-title">Could not load workshops</h2>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>

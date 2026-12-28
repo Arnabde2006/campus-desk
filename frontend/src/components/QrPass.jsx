@@ -22,6 +22,7 @@ export default function QrPass({ bookingId, heading = 'Entry pass' }) {
           <span className="qr-pass-code-label">Pass code</span>
           <span className="qr-pass-code mono">{passCode}</span>
         </div>
+        <span className="qr-confirmed-stamp">CONFIRMED</span>
       </div>
 
       <div className="qr-pass-stub">

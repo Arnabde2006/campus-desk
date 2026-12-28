@@ -265,7 +265,6 @@ export default function AdminEventJudgingPage() {
         <div className="card-header">
           <h1 className="card-title">Loading judging</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -286,7 +285,6 @@ export default function AdminEventJudgingPage() {
           <div className="card-header">
             <h1 className="card-title">Could not load judging</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -501,7 +499,6 @@ export default function AdminEventJudgingPage() {
             ) : null
           ) : (
             <span className="status-badge status-ok">
-              <span className="status-dot" aria-hidden="true" />
               Published (locked)
             </span>
           )}

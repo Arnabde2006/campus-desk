@@ -535,7 +535,6 @@ export default function AdminScanPage() {
         <div className="card-header">
           <h1 className="card-title">Loading scanner</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -556,7 +555,6 @@ export default function AdminScanPage() {
           <div className="card-header">
             <h1 className="card-title">Workshop unavailable</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -623,7 +621,6 @@ export default function AdminScanPage() {
                 cameraState === 'scanning' ? 'status-ok' : 'status-pending'
               }`}
             >
-              <span className="status-dot" aria-hidden="true" />
               {cameraState === 'scanning'
                 ? 'Scanning'
                 : cameraState === 'starting'
@@ -700,7 +697,6 @@ export default function AdminScanPage() {
           <div className="card-header">
             <h2 className="card-title">Looking up pass</h2>
             <span className="status-badge status-pending">
-              <span className="status-dot" aria-hidden="true" />
               Loading
             </span>
           </div>
@@ -715,7 +711,6 @@ export default function AdminScanPage() {
           <div className="card-header">
             <h2 className="card-title">Not a Campus Desk pass</h2>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Invalid
             </span>
           </div>
@@ -741,7 +736,6 @@ export default function AdminScanPage() {
           <div className="card-header">
             <h2 className="card-title">Wrong workshop</h2>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Mismatch
             </span>
           </div>
@@ -765,7 +759,6 @@ export default function AdminScanPage() {
           <div className="card-header">
             <h2 className="card-title">Pass unavailable</h2>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>

@@ -54,7 +54,6 @@ export default function BookingStatusBadge({ status }) {
   const meta = getBookingStatusInfo(status);
   return (
     <span className={`status-badge status-${meta.tone}`}>
-      <span className="status-dot" aria-hidden="true" />
       {meta.label}
     </span>
   );

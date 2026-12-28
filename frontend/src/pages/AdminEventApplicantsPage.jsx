@@ -50,7 +50,6 @@ export default function AdminEventApplicantsPage() {
         <div className="card-header">
           <h1 className="card-title">Loading applicants</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -71,7 +70,6 @@ export default function AdminEventApplicantsPage() {
           <div className="card-header">
             <h1 className="card-title">Could not load applicants</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -142,7 +140,6 @@ export default function AdminEventApplicantsPage() {
                     {item.has_submitted ? (
                       <div>
                         <span className="status-badge status-ok">
-                          <span className="status-dot" aria-hidden="true" />
                           Submitted
                         </span>
                         <div className="cell-sub mono">
@@ -151,7 +148,6 @@ export default function AdminEventApplicantsPage() {
                       </div>
                     ) : (
                       <span className="status-badge status-pending">
-                        <span className="status-dot" aria-hidden="true" />
                         Pending
                       </span>
                     )}

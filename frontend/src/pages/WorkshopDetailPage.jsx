@@ -152,7 +152,6 @@ export default function WorkshopDetailPage() {
         <div className="card-header">
           <h1 className="card-title">Loading workshop</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -173,7 +172,6 @@ export default function WorkshopDetailPage() {
           <div className="card-header">
             <h1 className="card-title">Workshop unavailable</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -210,12 +208,10 @@ export default function WorkshopDetailPage() {
           ) : null}
           {!workshop.booking_open ? (
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Booking closed
             </span>
           ) : isFull ? (
             <span className="status-badge status-pending">
-              <span className="status-dot" aria-hidden="true" />
               Seats full
             </span>
           ) : null}

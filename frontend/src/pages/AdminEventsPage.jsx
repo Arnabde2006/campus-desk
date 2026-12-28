@@ -331,7 +331,6 @@ export default function AdminEventsPage() {
           <div className="card-header">
             <h2 className="card-title">Events</h2>
             <span className="status-badge status-pending">
-              <span className="status-dot" aria-hidden="true" />
               Loading
             </span>
           </div>
@@ -344,7 +343,6 @@ export default function AdminEventsPage() {
           <div className="card-header">
             <h2 className="card-title">Could not load events</h2>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>
@@ -394,7 +392,6 @@ export default function AdminEventsPage() {
                     </td>
                     <td>
                       <span className={`status-badge status-${phaseMeta.tone}`}>
-                        <span className="status-dot" aria-hidden="true" />
                         {phaseMeta.label}
                       </span>
                     </td>

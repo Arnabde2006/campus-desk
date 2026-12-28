@@ -48,7 +48,6 @@ export default function ActivityPage() {
         <div className="card-header">
           <h1 className="card-title">My Activity</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -65,7 +64,6 @@ export default function ActivityPage() {
         <div className="card-header">
           <h1 className="card-title">Could not load activity</h1>
           <span className="status-badge status-error">
-            <span className="status-dot" aria-hidden="true" />
             Error
           </span>
         </div>
@@ -195,17 +193,14 @@ export default function ActivityPage() {
                       <div className="ticket-badges">
                         {item.results_published ? (
                           <span className="status-badge status-ok">
-                            <span className="status-dot" aria-hidden="true" />
                             Results out
                           </span>
                         ) : item.has_submitted ? (
                           <span className="status-badge status-ok">
-                            <span className="status-dot" aria-hidden="true" />
                             Submitted
                           </span>
                         ) : (
                           <span className="status-badge status-pending">
-                            <span className="status-dot" aria-hidden="true" />
                             Applied
                           </span>
                         )}

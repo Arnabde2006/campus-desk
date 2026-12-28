@@ -6,7 +6,6 @@ export default function NotFoundPage() {
       <div className="card-header">
         <h1 className="card-title">Page not found</h1>
         <span className="status-badge status-error">
-          <span className="status-dot" aria-hidden="true" />
           404
         </span>
       </div>

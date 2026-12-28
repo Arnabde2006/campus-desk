@@ -79,7 +79,6 @@ export default function AdminCheckinPage() {
         <div className="card-header">
           <h1 className="card-title">Loading pass</h1>
           <span className="status-badge status-pending">
-            <span className="status-dot" aria-hidden="true" />
             Loading
           </span>
         </div>
@@ -100,7 +99,6 @@ export default function AdminCheckinPage() {
           <div className="card-header">
             <h1 className="card-title">Pass unavailable</h1>
             <span className="status-badge status-error">
-              <span className="status-dot" aria-hidden="true" />
               Error
             </span>
           </div>

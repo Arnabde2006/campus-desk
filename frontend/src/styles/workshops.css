@@ -211,6 +211,10 @@
   border-bottom: none;
 }
 
+.data-table .status-badge {
+  white-space: nowrap;
+}
+
 .cell-title {
   font-weight: 600;
   color: var(--ink);
@@ -332,6 +336,23 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--ink);
+}
+
+.qr-confirmed-stamp {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 10px 0 2px;
+  padding: 3px 9px;
+  border: 1px solid var(--status-ok);
+  border-radius: var(--radius-sm);
+  color: var(--status-ok);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  transform: rotate(-4deg);
+  transform-origin: left center;
 }
 
 .qr-pass-stub {
