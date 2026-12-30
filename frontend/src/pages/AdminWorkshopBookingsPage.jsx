@@ -269,121 +269,236 @@ export default function AdminWorkshopBookingsPage() {
               </div>
             </section>
           ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Pass</th>
-                    <th>Student</th>
-                    <th>Details</th>
-                    <th>Status</th>
-                    <th>Booked (IST)</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBookings.map((booking) => {
-                    const passCode = formatPassCode(booking.id);
-                    return (
-                      <tr key={booking.id}>
-                        <td className="mono">
-                          <Link
-                            to={`/admin/checkin/${booking.id}`}
-                            className="pass-code-link"
-                          >
-                            {passCode}
-                          </Link>
-                        </td>
-                        <td>
+            <>
+              <div className="responsive-cards">
+                {filteredBookings.map((booking) => {
+                  const passCode = formatPassCode(booking.id);
+                  return (
+                    <article key={booking.id} className="card">
+                      <div className="card-header">
+                        <div>
                           <div className="cell-title">{booking.student.name}</div>
-                          <div className="cell-sub mono">{booking.student.email}</div>
-                        </td>
-                        <td className="mono">
+                          <div
+                            className="cell-sub mono"
+                            style={{ overflowWrap: 'anywhere' }}
+                          >
+                            {booking.student.email}
+                          </div>
+                        </div>
+                        <BookingStatusBadge status={booking.status} />
+                      </div>
+                      <div className="card-body">
+                        <div
+                          className="cell-sub mono"
+                          style={{ marginTop: 0, overflowWrap: 'anywhere' }}
+                        >
+                          <div>
+                            Pass:{' '}
+                            <Link
+                              to={`/admin/checkin/${booking.id}`}
+                              className="pass-code-link"
+                            >
+                              {passCode}
+                            </Link>
+                          </div>
                           <div>
                             {booking.student.roll_no || '-'} · Year{' '}
                             {booking.student.year ?? '-'}
                           </div>
-                          <div className="cell-sub">
+                          <div>
                             {booking.student.department || '-'} ·{' '}
                             {booking.student.phone || '-'}
                           </div>
-                        </td>
-                        <td>
-                          <BookingStatusBadge status={booking.status} />
-                        </td>
-                        <td className="mono">{formatIstDateTime(booking.created_at)}</td>
-                        <td>
-                          {confirmRejectId === booking.id ? (
-                            <div className="btn-row" role="group" aria-label="Confirm rejection">
+                          <div>Booked: {formatIstDateTime(booking.created_at)}</div>
+                        </div>
+                      </div>
+                      <div className="card-footer">
+                        {confirmRejectId === booking.id ? (
+                          <div className="btn-row" role="group" aria-label="Confirm rejection">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={actingId === booking.id}
+                              onClick={() =>
+                                handleBookingAction(booking.id, 'reject')
+                              }
+                            >
+                              {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={actingId === booking.id}
+                              onClick={() => setConfirmRejectId(null)}
+                            >
+                              Keep
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="btn-row">
+                            {booking.status === 'confirmed' ? (
                               <button
                                 type="button"
                                 className="btn btn-sm btn-primary"
                                 disabled={actingId === booking.id}
                                 onClick={() =>
-                                  handleBookingAction(booking.id, 'reject')
+                                  handleBookingAction(booking.id, 'attend')
                                 }
                               >
-                                {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
+                                {actingId === booking.id ? 'Marking...' : 'Mark attended'}
                               </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={actingId === booking.id}
-                                onClick={() => setConfirmRejectId(null)}
-                              >
-                                Keep
-                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={
+                                actingId === booking.id ||
+                                !['pending', 'waitlisted'].includes(booking.status)
+                              }
+                              onClick={() =>
+                                handleBookingAction(booking.id, 'approve')
+                              }
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={
+                                actingId === booking.id ||
+                                !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
+                              }
+                              onClick={() => {
+                                setActionNotice(null);
+                                setConfirmRejectId(booking.id);
+                              }}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="table-wrap responsive-table">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Pass</th>
+                      <th>Student</th>
+                      <th>Details</th>
+                      <th>Status</th>
+                      <th>Booked (IST)</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredBookings.map((booking) => {
+                      const passCode = formatPassCode(booking.id);
+                      return (
+                        <tr key={booking.id}>
+                          <td className="mono">
+                            <Link
+                              to={`/admin/checkin/${booking.id}`}
+                              className="pass-code-link"
+                            >
+                              {passCode}
+                            </Link>
+                          </td>
+                          <td>
+                            <div className="cell-title">{booking.student.name}</div>
+                            <div className="cell-sub mono">{booking.student.email}</div>
+                          </td>
+                          <td className="mono">
+                            <div>
+                              {booking.student.roll_no || '-'} · Year{' '}
+                              {booking.student.year ?? '-'}
                             </div>
-                          ) : (
-                            <div className="btn-row">
-                              {booking.status === 'confirmed' ? (
+                            <div className="cell-sub">
+                              {booking.student.department || '-'} ·{' '}
+                              {booking.student.phone || '-'}
+                            </div>
+                          </td>
+                          <td>
+                            <BookingStatusBadge status={booking.status} />
+                          </td>
+                          <td className="mono">{formatIstDateTime(booking.created_at)}</td>
+                          <td>
+                            {confirmRejectId === booking.id ? (
+                              <div className="btn-row" role="group" aria-label="Confirm rejection">
                                 <button
                                   type="button"
                                   className="btn btn-sm btn-primary"
                                   disabled={actingId === booking.id}
                                   onClick={() =>
-                                    handleBookingAction(booking.id, 'attend')
+                                    handleBookingAction(booking.id, 'reject')
                                   }
                                 >
-                                  {actingId === booking.id ? 'Marking...' : 'Mark attended'}
+                                  {actingId === booking.id ? 'Rejecting...' : 'Confirm reject'}
                                 </button>
-                              ) : null}
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={
-                                  actingId === booking.id ||
-                                  !['pending', 'waitlisted'].includes(booking.status)
-                                }
-                                onClick={() =>
-                                  handleBookingAction(booking.id, 'approve')
-                                }
-                              >
-                                Approve
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={
-                                  actingId === booking.id ||
-                                  !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
-                                }
-                                onClick={() => {
-                                  setActionNotice(null);
-                                  setConfirmRejectId(booking.id);
-                                }}
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  disabled={actingId === booking.id}
+                                  onClick={() => setConfirmRejectId(null)}
+                                >
+                                  Keep
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="btn-row">
+                                {booking.status === 'confirmed' ? (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-primary"
+                                    disabled={actingId === booking.id}
+                                    onClick={() =>
+                                      handleBookingAction(booking.id, 'attend')
+                                    }
+                                  >
+                                    {actingId === booking.id ? 'Marking...' : 'Mark attended'}
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  disabled={
+                                    actingId === booking.id ||
+                                    !['pending', 'waitlisted'].includes(booking.status)
+                                  }
+                                  onClick={() =>
+                                    handleBookingAction(booking.id, 'approve')
+                                  }
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  disabled={
+                                    actingId === booking.id ||
+                                    !['pending', 'waitlisted', 'confirmed'].includes(booking.status)
+                                  }
+                                  onClick={() => {
+                                    setActionNotice(null);
+                                    setConfirmRejectId(booking.id);
+                                  }}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </>
       )}

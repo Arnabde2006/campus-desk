@@ -453,13 +453,15 @@
 }
 
 /* In-app QR scanner */
-.admin-workshop-cards {
+.admin-workshop-cards,
+.responsive-cards {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.admin-workshop-table {
+.admin-workshop-table,
+.responsive-table {
   display: none;
 }
 
@@ -500,11 +502,13 @@
 }
 
 @media (min-width: 600px) {
-  .admin-workshop-cards {
+  .admin-workshop-cards,
+  .responsive-cards {
     display: none;
   }
 
-  .admin-workshop-table {
+  .admin-workshop-table,
+  .responsive-table {
     display: block;
   }
   .ticket-row {
