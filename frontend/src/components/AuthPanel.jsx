@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_ACCOUNTS } from '../lib/demoAccounts.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import PasswordInput from './PasswordInput.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,6 +92,8 @@ export default function AuthPanel({
 
   const busy = submitting || signingIn;
   const headingText = mode === 'signin' ? title : 'Create account';
+
+  usePageTitle(headingText);
 
   return (
     <div className="auth-shell">
