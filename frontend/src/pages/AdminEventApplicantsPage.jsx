@@ -113,55 +113,99 @@ export default function AdminEventApplicantsPage() {
           </div>
         </section>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Details</th>
-                <th>Applied (IST)</th>
-                <th>Submission</th>
-              </tr>
-            </thead>
-            <tbody>
-              {applicants.map((item) => (
-                <tr key={item.student.email}>
-                  <td>
+        <>
+          <div className="responsive-cards">
+            {applicants.map((item) => (
+              <article key={item.student.email} className="card">
+                <div className="card-header">
+                  <div>
                     <div className="cell-title">{item.student.name}</div>
-                    <div className="cell-sub mono">{item.student.email}</div>
-                  </td>
-                  <td className="mono">
+                    <div
+                      className="cell-sub mono"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
+                      {item.student.email}
+                    </div>
+                  </div>
+                  {item.has_submitted ? (
+                    <span className="status-badge status-ok">Submitted</span>
+                  ) : (
+                    <span className="status-badge status-pending">Pending</span>
+                  )}
+                </div>
+                <div className="card-body">
+                  <div
+                    className="cell-sub mono"
+                    style={{ marginTop: 0, overflowWrap: 'anywhere' }}
+                  >
                     <div>
                       {item.student.roll_no || '-'} · Year{' '}
                       {item.student.year ?? '-'}
                     </div>
-                    <div className="cell-sub">
+                    <div>
                       {item.student.department || '-'} ·{' '}
                       {item.student.phone || '-'}
                     </div>
-                  </td>
-                  <td className="mono">{formatIstDateTime(item.applied_at)}</td>
-                  <td>
+                    <div>Applied: {formatIstDateTime(item.applied_at)}</div>
                     {item.has_submitted ? (
-                      <div>
-                        <span className="status-badge status-ok">
-                          Submitted
-                        </span>
-                        <div className="cell-sub mono">
-                          {formatIstDateTime(item.submitted_at)}
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="status-badge status-pending">
-                        Pending
-                      </span>
-                    )}
-                  </td>
+                      <div>Submitted: {formatIstDateTime(item.submitted_at)}</div>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="table-wrap responsive-table">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Details</th>
+                  <th>Applied (IST)</th>
+                  <th>Submission</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {applicants.map((item) => (
+                  <tr key={item.student.email}>
+                    <td>
+                      <div className="cell-title">{item.student.name}</div>
+                      <div className="cell-sub mono">{item.student.email}</div>
+                    </td>
+                    <td className="mono">
+                      <div>
+                        {item.student.roll_no || '-'} · Year{' '}
+                        {item.student.year ?? '-'}
+                      </div>
+                      <div className="cell-sub">
+                        {item.student.department || '-'} ·{' '}
+                        {item.student.phone || '-'}
+                      </div>
+                    </td>
+                    <td className="mono">{formatIstDateTime(item.applied_at)}</td>
+                    <td>
+                      {item.has_submitted ? (
+                        <div>
+                          <span className="status-badge status-ok">
+                            Submitted
+                          </span>
+                          <div className="cell-sub mono">
+                            {formatIstDateTime(item.submitted_at)}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="status-badge status-pending">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
