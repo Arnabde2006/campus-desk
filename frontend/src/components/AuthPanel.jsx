@@ -108,8 +108,11 @@ export default function AuthPanel({
             type="button"
             className="text-link-button"
             onClick={() => {
+              const prefersReduced =
+                typeof window.matchMedia === 'function' &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
               demoBoxRef.current?.scrollIntoView({
-                behavior: 'smooth',
+                behavior: prefersReduced ? 'auto' : 'smooth',
                 block: 'start',
               });
               demoBoxRef.current?.focus({ preventScroll: true });
