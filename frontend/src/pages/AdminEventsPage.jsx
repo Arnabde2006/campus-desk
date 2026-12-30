@@ -366,79 +366,144 @@ export default function AdminEventsPage() {
           </div>
         </section>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>Window (IST)</th>
-                <th>Status</th>
-                <th>Counts</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((eventItem) => {
-                const phaseMeta = PHASE_BADGE[eventItem.phase] || {
-                  label: eventItem.phase,
-                  tone: 'pending',
-                };
-                return (
-                  <tr key={eventItem.id}>
-                    <td className="cell-title">{eventItem.title}</td>
-                    <td className="mono">
-                      <div>Open: {formatIstDateTime(eventItem.submissions_open_at)}</div>
-                      <div className="cell-sub">
+        <>
+          <div className="responsive-cards">
+            {events.map((eventItem) => {
+              const phaseMeta = PHASE_BADGE[eventItem.phase] || {
+                label: eventItem.phase,
+                tone: 'pending',
+              };
+              return (
+                <article key={eventItem.id} className="card">
+                  <div className="card-header">
+                    <h2 className="card-title">{eventItem.title}</h2>
+                    <span className={`status-badge status-${phaseMeta.tone}`}>
+                      {phaseMeta.label}
+                    </span>
+                  </div>
+                  <div className="card-body">
+                    <div className="cell-sub mono" style={{ marginTop: 0 }}>
+                      <div>
+                        Open: {formatIstDateTime(eventItem.submissions_open_at)}
+                      </div>
+                      <div>
                         Close: {formatIstDateTime(eventItem.submissions_close_at)}
                       </div>
-                    </td>
-                    <td>
-                      <span className={`status-badge status-${phaseMeta.tone}`}>
-                        {phaseMeta.label}
-                      </span>
-                    </td>
-                    <td className="mono">
-                      <div>Applicants: {eventItem.applicant_count}</div>
-                      <div className="cell-sub">
-                        Entries: {eventItem.submission_count} (Unscored:{' '}
+                      <div style={{ marginTop: '6px' }}>
+                        Applicants: {eventItem.applicant_count} · Entries:{' '}
+                        {eventItem.submission_count} (Unscored:{' '}
                         {eventItem.unscored_count})
                       </div>
-                    </td>
-                    <td>
-                      <div className="btn-row">
-                        {canManageEvents ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => openEdit(eventItem)}
-                          >
-                            Edit
-                          </button>
-                        ) : null}
-                        {canManageEvents ? (
-                          <Link
-                            to={`/admin/events/${eventItem.id}/applicants`}
-                            className="btn btn-sm"
-                          >
-                            Applicants
-                          </Link>
-                        ) : null}
-                        {canJudgeOrPublish ? (
-                          <Link
-                            to={`/admin/events/${eventItem.id}/judging`}
-                            className="btn btn-sm"
-                          >
-                            Judging
-                          </Link>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </div>
+                  <div className="card-footer">
+                    <div className="btn-row">
+                      {canManageEvents ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => openEdit(eventItem)}
+                        >
+                          Edit
+                        </button>
+                      ) : null}
+                      {canManageEvents ? (
+                        <Link
+                          to={`/admin/events/${eventItem.id}/applicants`}
+                          className="btn btn-sm"
+                        >
+                          Applicants
+                        </Link>
+                      ) : null}
+                      {canJudgeOrPublish ? (
+                        <Link
+                          to={`/admin/events/${eventItem.id}/judging`}
+                          className="btn btn-sm"
+                        >
+                          Judging
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="table-wrap responsive-table">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Window (IST)</th>
+                  <th>Status</th>
+                  <th>Counts</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((eventItem) => {
+                  const phaseMeta = PHASE_BADGE[eventItem.phase] || {
+                    label: eventItem.phase,
+                    tone: 'pending',
+                  };
+                  return (
+                    <tr key={eventItem.id}>
+                      <td className="cell-title">{eventItem.title}</td>
+                      <td className="mono">
+                        <div>Open: {formatIstDateTime(eventItem.submissions_open_at)}</div>
+                        <div className="cell-sub">
+                          Close: {formatIstDateTime(eventItem.submissions_close_at)}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`status-badge status-${phaseMeta.tone}`}>
+                          {phaseMeta.label}
+                        </span>
+                      </td>
+                      <td className="mono">
+                        <div>Applicants: {eventItem.applicant_count}</div>
+                        <div className="cell-sub">
+                          Entries: {eventItem.submission_count} (Unscored:{' '}
+                          {eventItem.unscored_count})
+                        </div>
+                      </td>
+                      <td>
+                        <div className="btn-row">
+                          {canManageEvents ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => openEdit(eventItem)}
+                            >
+                              Edit
+                            </button>
+                          ) : null}
+                          {canManageEvents ? (
+                            <Link
+                              to={`/admin/events/${eventItem.id}/applicants`}
+                              className="btn btn-sm"
+                            >
+                              Applicants
+                            </Link>
+                          ) : null}
+                          {canJudgeOrPublish ? (
+                            <Link
+                              to={`/admin/events/${eventItem.id}/judging`}
+                              className="btn btn-sm"
+                            >
+                              Judging
+                            </Link>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
