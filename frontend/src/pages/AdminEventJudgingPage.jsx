@@ -537,142 +537,278 @@ export default function AdminEventJudgingPage() {
           </div>
         </section>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Entry</th>
-                {published ? <th>Student</th> : null}
-                <th>Caption</th>
-                {canJudge ? <th>File</th> : null}
-                <th>
-                  {published
-                    ? 'Scores'
-                    : canJudge
-                      ? 'Your score (0-10)'
-                      : 'Score status'}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((entry, idx) => {
-                const statusInfo = rowStatus[entry.submission_id] || null;
-                return (
-                  <tr key={entry.submission_id}>
-                    <td className="mono">
-                      <div className="cell-title">{entry.entry_label}</div>
+        <>
+          <div className="responsive-cards">
+            {entries.map((entry, idx) => {
+              const statusInfo = rowStatus[entry.submission_id] || null;
+              const statusId = `score-status-m-${entry.submission_id}`;
+              return (
+                <article key={entry.submission_id} className="card">
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title mono">{entry.entry_label}</h2>
                       {published && entry.rank ? (
-                        <div className="cell-sub">Rank #{entry.rank}</div>
+                        <div className="cell-sub mono">Rank #{entry.rank}</div>
                       ) : null}
-                    </td>
+                    </div>
+                    {canJudge ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setPendingAction(null);
+                          setActiveIndex(idx);
+                        }}
+                      >
+                        View file
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="card-body">
                     {published ? (
-                      <td>
+                      <div style={{ marginBottom: '10px' }}>
                         <div className="cell-title">{entry.student_name}</div>
                         <div className="cell-sub mono">{entry.roll_no || '-'}</div>
-                      </td>
+                      </div>
                     ) : null}
-                    <td style={{ maxWidth: '240px' }}>
+                    <p
+                      style={{
+                        margin: '0 0 12px',
+                        fontSize: '14px',
+                        overflowWrap: 'break-word',
+                      }}
+                    >
                       {entry.caption || (
                         <span style={{ color: 'var(--ink-muted)' }}>
                           No caption
                         </span>
                       )}
-                    </td>
-                    {canJudge ? (
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => {
-                            setPendingAction(null);
-                            setActiveIndex(idx);
-                          }}
-                        >
-                          View file
-                        </button>
-                      </td>
-                    ) : null}
-                    <td>
-                      {published ? (
-                        <div className="mono">
-                          <div>
-                            Avg:{' '}
-                            {entry.average_score === null
-                              ? '-'
-                              : `${entry.average_score} / 10`}
-                          </div>
-                          <div className="cell-sub">
-                            Your score:{' '}
-                            {entry.my_score === null ? '-' : entry.my_score} (
-                            {entry.score_count} total)
-                          </div>
-                        </div>
-                      ) : canJudge ? (
+                    </p>
+                    {published ? (
+                      <div className="mono" style={{ fontSize: '13px' }}>
                         <div>
-                          <div className="btn-row">
-                            <input
-                              type="number"
-                              min={0}
-                              max={10}
-                              step={0.01}
-                              aria-label={`Score for ${entry.entry_label}`}
-                              className="input mono"
-                              style={{
-                                width: '88px',
-                                padding: '5px 8px',
-                                fontSize: '13px',
-                              }}
-                              value={scoreDrafts[entry.submission_id] ?? ''}
-                              onChange={(e) =>
-                                handleDraftChange(
-                                  entry.submission_id,
-                                  e.target.value
-                                )
-                              }
-                              disabled={isSavingAny}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              disabled={isSavingAny}
-                              onClick={() => handleSaveScore(entry.submission_id)}
-                            >
-                              {savingId === entry.submission_id
-                                ? 'Saving...'
-                                : 'Save'}
-                            </button>
-                            <span className="cell-sub mono">
-                              {entry.score_count} judge(s)
-                            </span>
-                          </div>
-                          {statusInfo ? (
-                            <div
-                              className="cell-sub mono"
-                              style={{
-                                color:
-                                  statusInfo.tone === 'error'
-                                    ? 'var(--status-error)'
-                                    : statusInfo.tone === 'ok'
-                                      ? 'var(--status-ok)'
-                                      : 'var(--status-pending)',
-                              }}
-                            >
-                              {statusInfo.message}
-                            </div>
-                          ) : null}
+                          Avg:{' '}
+                          {entry.average_score === null
+                            ? '-'
+                            : `${entry.average_score} / 10`}
                         </div>
-                      ) : (
-                        <span className="cell-sub mono">
-                          {entry.score_count} judge(s)
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        <div className="cell-sub">
+                          Your score:{' '}
+                          {entry.my_score === null ? '-' : entry.my_score} (
+                          {entry.score_count} total)
+                        </div>
+                      </div>
+                    ) : canJudge ? (
+                      <div>
+                        <div className="btn-row">
+                          <input
+                            type="number"
+                            min={0}
+                            max={10}
+                            step={0.01}
+                            aria-label={`Score for ${entry.entry_label}`}
+                            aria-invalid={statusInfo?.tone === 'error' ? true : undefined}
+                            aria-describedby={statusInfo ? statusId : undefined}
+                            className={`input mono${statusInfo?.tone === 'error' ? ' input-error' : ''}`}
+                            style={{
+                              width: '96px',
+                              padding: '7px 10px',
+                              fontSize: '14px',
+                            }}
+                            value={scoreDrafts[entry.submission_id] ?? ''}
+                            onChange={(e) =>
+                              handleDraftChange(
+                                entry.submission_id,
+                                e.target.value
+                              )
+                            }
+                            disabled={isSavingAny}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={isSavingAny}
+                            onClick={() => handleSaveScore(entry.submission_id)}
+                          >
+                            {savingId === entry.submission_id
+                              ? 'Saving...'
+                              : 'Save'}
+                          </button>
+                          <span className="cell-sub mono">
+                            {entry.score_count} judge(s)
+                          </span>
+                        </div>
+                        {statusInfo ? (
+                          <div
+                            id={statusId}
+                            className="cell-sub mono"
+                            role={statusInfo.tone === 'error' ? 'alert' : 'status'}
+                            style={{
+                              color:
+                                statusInfo.tone === 'error'
+                                  ? 'var(--status-error)'
+                                  : statusInfo.tone === 'ok'
+                                    ? 'var(--status-ok)'
+                                    : 'var(--status-pending)',
+                            }}
+                          >
+                            {statusInfo.message}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span className="cell-sub mono">
+                        {entry.score_count} judge(s)
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="table-wrap responsive-table">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Entry</th>
+                  {published ? <th>Student</th> : null}
+                  <th>Caption</th>
+                  {canJudge ? <th>File</th> : null}
+                  <th>
+                    {published
+                      ? 'Scores'
+                      : canJudge
+                        ? 'Your score (0-10)'
+                        : 'Score status'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry, idx) => {
+                  const statusInfo = rowStatus[entry.submission_id] || null;
+                  const statusId = `score-status-${entry.submission_id}`;
+                  return (
+                    <tr key={entry.submission_id}>
+                      <td className="mono">
+                        <div className="cell-title">{entry.entry_label}</div>
+                        {published && entry.rank ? (
+                          <div className="cell-sub">Rank #{entry.rank}</div>
+                        ) : null}
+                      </td>
+                      {published ? (
+                        <td>
+                          <div className="cell-title">{entry.student_name}</div>
+                          <div className="cell-sub mono">{entry.roll_no || '-'}</div>
+                        </td>
+                      ) : null}
+                      <td style={{ maxWidth: '240px' }}>
+                        {entry.caption || (
+                          <span style={{ color: 'var(--ink-muted)' }}>
+                            No caption
+                          </span>
+                        )}
+                      </td>
+                      {canJudge ? (
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              setPendingAction(null);
+                              setActiveIndex(idx);
+                            }}
+                          >
+                            View file
+                          </button>
+                        </td>
+                      ) : null}
+                      <td>
+                        {published ? (
+                          <div className="mono">
+                            <div>
+                              Avg:{' '}
+                              {entry.average_score === null
+                                ? '-'
+                                : `${entry.average_score} / 10`}
+                            </div>
+                            <div className="cell-sub">
+                              Your score:{' '}
+                              {entry.my_score === null ? '-' : entry.my_score} (
+                              {entry.score_count} total)
+                            </div>
+                          </div>
+                        ) : canJudge ? (
+                          <div>
+                            <div className="btn-row">
+                              <input
+                                type="number"
+                                min={0}
+                                max={10}
+                                step={0.01}
+                                aria-label={`Score for ${entry.entry_label}`}
+                                aria-invalid={statusInfo?.tone === 'error' ? true : undefined}
+                                aria-describedby={statusInfo ? statusId : undefined}
+                                className={`input mono${statusInfo?.tone === 'error' ? ' input-error' : ''}`}
+                                style={{
+                                  width: '88px',
+                                  padding: '5px 8px',
+                                  fontSize: '13px',
+                                }}
+                                value={scoreDrafts[entry.submission_id] ?? ''}
+                                onChange={(e) =>
+                                  handleDraftChange(
+                                    entry.submission_id,
+                                    e.target.value
+                                  )
+                                }
+                                disabled={isSavingAny}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={isSavingAny}
+                                onClick={() => handleSaveScore(entry.submission_id)}
+                              >
+                                {savingId === entry.submission_id
+                                  ? 'Saving...'
+                                  : 'Save'}
+                              </button>
+                              <span className="cell-sub mono">
+                                {entry.score_count} judge(s)
+                              </span>
+                            </div>
+                            {statusInfo ? (
+                              <div
+                                id={statusId}
+                                className="cell-sub mono"
+                                role={statusInfo.tone === 'error' ? 'alert' : 'status'}
+                                style={{
+                                  color:
+                                    statusInfo.tone === 'error'
+                                      ? 'var(--status-error)'
+                                      : statusInfo.tone === 'ok'
+                                        ? 'var(--status-ok)'
+                                        : 'var(--status-pending)',
+                                }}
+                              >
+                                {statusInfo.message}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="cell-sub mono">
+                            {entry.score_count} judge(s)
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {canJudge ? (
