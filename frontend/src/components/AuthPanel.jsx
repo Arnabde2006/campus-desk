@@ -139,6 +139,8 @@ export default function AuthPanel({
                 name="email"
                 type="email"
                 autoComplete="email"
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? `auth-email-error-${mode}` : undefined}
                 className={`input auth-input${fieldErrors.email ? ' input-error' : ''}`}
                 value={email}
                 onChange={(e) => {
@@ -149,7 +151,9 @@ export default function AuthPanel({
                 required
               />
               {fieldErrors.email ? (
-                <span className="field-error">{fieldErrors.email}</span>
+                <span id={`auth-email-error-${mode}`} className="field-error" role="alert">
+                  {fieldErrors.email}
+                </span>
               ) : null}
             </div>
 
@@ -174,7 +178,7 @@ export default function AuthPanel({
                 <span className="field-hint">Minimum 8 characters.</span>
               ) : null}
               {fieldErrors.password ? (
-                <span className="field-error">{fieldErrors.password}</span>
+                <span className="field-error" role="alert">{fieldErrors.password}</span>
               ) : null}
             </div>
 
@@ -197,7 +201,7 @@ export default function AuthPanel({
                   hasError={Boolean(fieldErrors.confirmPassword)}
                 />
                 {fieldErrors.confirmPassword ? (
-                  <span className="field-error">
+                  <span className="field-error" role="alert">
                     {fieldErrors.confirmPassword}
                   </span>
                 ) : null}

@@ -455,7 +455,7 @@ export default function AdminWorkshopsPage() {
         <section className="card">
           <div className="card-body">
             <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
-              No workshops created yet. Use &quot;New workshop&quot; to add one.
+              No workshops created yet. Use “New workshop” to add one.
             </p>
           </div>
         </section>

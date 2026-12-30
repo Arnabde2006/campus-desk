@@ -361,7 +361,7 @@ export default function AdminEventsPage() {
         <section className="card">
           <div className="card-body">
             <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
-              No events created yet. Use &quot;New event&quot; to add one.
+              No events created yet. Use “New event” to add one.
             </p>
           </div>
         </section>

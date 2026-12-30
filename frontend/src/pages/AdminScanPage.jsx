@@ -814,6 +814,8 @@ export default function AdminScanPage() {
             <input
               id="manual-checkin-link"
               type="url"
+              aria-invalid={manualError ? true : undefined}
+              aria-describedby={manualError ? 'manual-checkin-error' : undefined}
               className={`input mono${manualError ? ' input-error' : ''}`}
               placeholder={`${window.location.origin}/admin/checkin/...`}
               value={manualInput}
@@ -826,7 +828,7 @@ export default function AdminScanPage() {
               Use this if the camera is unavailable or permission was denied.
             </span>
             {manualError ? (
-              <span className="field-error" role="alert">
+              <span id="manual-checkin-error" className="field-error" role="alert">
                 {manualError}
               </span>
             ) : null}

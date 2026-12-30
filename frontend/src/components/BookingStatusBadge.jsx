@@ -4,7 +4,7 @@ const BOOKING_STATUS_MAP = {
     tone: 'ok',
     headline: 'You have a seat',
     nextStep:
-      "We'll see you at the venue. Cancel before the start time if your plans change.",
+      'We’ll see you at the venue. Cancel before the start time if your plans change.',
   },
   attended: {
     label: 'Attended',
@@ -21,7 +21,7 @@ const BOOKING_STATUS_MAP = {
   waitlisted: {
     label: 'Waitlisted',
     tone: 'pending',
-    headline: "You're on the waitlist",
+    headline: 'You’re on the waitlist',
     nextStep:
       'If a seat opens before the workshop starts, the oldest waitlisted student is confirmed automatically.',
   },

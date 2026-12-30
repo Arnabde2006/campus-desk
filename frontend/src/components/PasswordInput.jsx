@@ -20,6 +20,7 @@ export default function PasswordInput({
         name={name}
         type={visible ? 'text' : 'password'}
         autoComplete={autoComplete}
+        aria-invalid={hasError ? true : undefined}
         className={`input password-input${hasError ? ' input-error' : ''}`}
         value={value}
         onChange={onChange}

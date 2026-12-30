@@ -283,6 +283,8 @@ export default function AdminNoticesPage() {
                   name="title"
                   type="text"
                   maxLength={100}
+                  aria-invalid={fieldErrors.title ? true : undefined}
+                  aria-describedby={fieldErrors.title ? 'notice-title-error' : undefined}
                   className={`input${fieldErrors.title ? ' input-error' : ''}`}
                   value={form.title}
                   onChange={handleChange}
@@ -293,7 +295,9 @@ export default function AdminNoticesPage() {
                   {form.title.length}/100 characters
                 </span>
                 {fieldErrors.title ? (
-                  <span className="field-error">{fieldErrors.title}</span>
+                  <span id="notice-title-error" className="field-error" role="alert">
+                    {fieldErrors.title}
+                  </span>
                 ) : null}
               </div>
 
@@ -305,6 +309,8 @@ export default function AdminNoticesPage() {
                   id="notice-body"
                   name="body"
                   maxLength={500}
+                  aria-invalid={fieldErrors.body ? true : undefined}
+                  aria-describedby={fieldErrors.body ? 'notice-body-error' : undefined}
                   className={`textarea${fieldErrors.body ? ' input-error' : ''}`}
                   value={form.body}
                   onChange={handleChange}
@@ -315,7 +321,9 @@ export default function AdminNoticesPage() {
                   {form.body.length}/500 characters (shown as plain text)
                 </span>
                 {fieldErrors.body ? (
-                  <span className="field-error">{fieldErrors.body}</span>
+                  <span id="notice-body-error" className="field-error" role="alert">
+                    {fieldErrors.body}
+                  </span>
                 ) : null}
               </div>
 
@@ -328,13 +336,17 @@ export default function AdminNoticesPage() {
                     id="notice-event-date"
                     name="event_date"
                     type="date"
+                    aria-invalid={fieldErrors.event_date ? true : undefined}
+                    aria-describedby={fieldErrors.event_date ? 'notice-event-date-error' : undefined}
                     className={`input mono${fieldErrors.event_date ? ' input-error' : ''}`}
                     value={form.event_date}
                     onChange={handleChange}
                     disabled={saving}
                   />
                   {fieldErrors.event_date ? (
-                    <span className="field-error">{fieldErrors.event_date}</span>
+                    <span id="notice-event-date-error" className="field-error" role="alert">
+                      {fieldErrors.event_date}
+                    </span>
                   ) : null}
                 </div>
 
@@ -346,6 +358,8 @@ export default function AdminNoticesPage() {
                     id="notice-show-until"
                     name="show_until"
                     type="datetime-local"
+                    aria-invalid={fieldErrors.show_until ? true : undefined}
+                    aria-describedby={fieldErrors.show_until ? 'notice-show-until-error' : undefined}
                     className={`input mono${fieldErrors.show_until ? ' input-error' : ''}`}
                     value={form.show_until}
                     onChange={handleChange}
@@ -358,7 +372,9 @@ export default function AdminNoticesPage() {
                       : 'Must be in the future.'}
                   </span>
                   {fieldErrors.show_until ? (
-                    <span className="field-error">{fieldErrors.show_until}</span>
+                    <span id="notice-show-until-error" className="field-error" role="alert">
+                      {fieldErrors.show_until}
+                    </span>
                   ) : null}
                 </div>
               </div>
@@ -416,7 +432,7 @@ export default function AdminNoticesPage() {
         <section className="card">
           <div className="card-body">
             <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
-              No notices yet. Use &quot;New notice&quot; to post one.
+              No notices yet. Use “New notice” to post one.
             </p>
           </div>
         </section>

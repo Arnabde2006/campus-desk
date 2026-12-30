@@ -447,7 +447,7 @@ export default function EventDetailPage() {
               </p>
             ) : (
               <div className="table-wrap">
-                <table className="data-table" style={{ minWidth: '300px' }}>
+                <table className="data-table" style={{ minWidth: 0 }}>
                   <thead>
                     <tr>
                       <th>Rank</th>

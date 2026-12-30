@@ -120,9 +120,9 @@ export default function WorkshopDetailPage() {
         result = await bookWorkshopSeat(accessToken, workshop.id);
         const statusMsg =
           result?.status === 'confirmed'
-            ? "You have a seat. We'll see you at the venue."
+            ? 'You have a seat. We’ll see you at the venue.'
             : result?.status === 'waitlisted'
-              ? "You're on the waitlist. If a seat opens before the workshop starts, you may be confirmed automatically."
+              ? 'You’re on the waitlist. If a seat opens before the workshop starts, you may be confirmed automatically.'
               : result?.status === 'pending'
                 ? 'Waiting for approval. An admin will review your request and update your status here.'
                 : 'Your booking has been updated.';
