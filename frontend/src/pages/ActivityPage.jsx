@@ -5,9 +5,11 @@ import QrPass from '../components/QrPass.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getMyActivity } from '../lib/api.js';
 import { formatIstDateParts, formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 export default function ActivityPage() {
+  usePageTitle('My Activity');
   const { accessToken } = useAuth();
   const [activity, setActivity] = useState({ bookings: [], applications: [] });
   const [loading, setLoading] = useState(true);

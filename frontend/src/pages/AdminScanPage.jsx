@@ -12,6 +12,7 @@ import {
   getCheckinLoadErrorMessage,
   parseCheckinBookingId,
 } from '../lib/checkin.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 function stopVideoTracks(videoEl) {
@@ -98,6 +99,10 @@ export default function AdminScanPage() {
   const [record, setRecord] = useState(null);
   const [marking, setMarking] = useState(false);
   const [actionNotice, setActionNotice] = useState(null);
+
+  usePageTitle(
+    workshop?.title ? `Scan ${workshop.title}` : 'Scan Passes'
+  );
 
   const loadWorkshop = useCallback(
     async (signal) => {

@@ -6,8 +6,10 @@ import {
 } from '../context/AuthContext.jsx';
 import { consumeReturnPath } from '../lib/navigation.js';
 import { isHeadAdmin } from '../lib/permissions.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 export default function AuthCallbackPage() {
+  usePageTitle('Signing in');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const {

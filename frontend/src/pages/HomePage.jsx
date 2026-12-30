@@ -10,6 +10,7 @@ import {
   isHeadAdmin,
 } from '../lib/permissions.js';
 import { formatDateOnly, formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 const ACTIVE_BOOKING_STATUSES = new Set([
   'pending',
@@ -395,6 +396,13 @@ export default function HomePage() {
     studentPreview,
   } = useAuth();
 
+  const isAdminUser = isHeadAdmin(profile) && !studentPreview;
+  const isCoordinator = profile?.role === 'coordinator';
+  const isTeamMember = isAdminUser || isCoordinator;
+  const showAdminButton = isTeamMember && hasAnyAdminAccess(profile);
+
+  usePageTitle(user ? 'Home' : 'Sign in');
+
   if (authLoading || (user && profileLoading)) {
     return (
       <section className="card" aria-live="polite">
@@ -410,11 +418,6 @@ export default function HomePage() {
       </section>
     );
   }
-
-  const isAdminUser = isHeadAdmin(profile) && !studentPreview;
-  const isCoordinator = profile?.role === 'coordinator';
-  const isTeamMember = isAdminUser || isCoordinator;
-  const showAdminButton = isTeamMember && hasAnyAdminAccess(profile);
 
   if (!user) {
     return <AuthPanel />;

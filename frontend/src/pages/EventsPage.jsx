@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { listEvents } from '../lib/api.js';
 import { formatIstDateParts, formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 const PHASE_BADGE = {
@@ -22,6 +23,7 @@ function EventPhaseBadge({ phase }) {
 }
 
 export default function EventsPage() {
+  usePageTitle('Events');
   const { accessToken } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);

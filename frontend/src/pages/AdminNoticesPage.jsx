@@ -12,6 +12,7 @@ import {
   isoToIstInput,
   istInputToIso,
 } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 const EMPTY_FORM = {
@@ -56,6 +57,7 @@ function validateNoticeForm(form, { isEditing }) {
 }
 
 export default function AdminNoticesPage() {
+  usePageTitle('Admin: Notices');
   const { accessToken } = useAuth();
 
   const [notices, setNotices] = useState([]);

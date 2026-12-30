@@ -5,6 +5,7 @@ import SeatProgressBar from '../components/SeatProgressBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { listWorkshops } from '../lib/api.js';
 import { formatIstDateParts } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 function WorkshopTicket({ workshop }) {
@@ -58,6 +59,7 @@ function WorkshopTicket({ workshop }) {
 }
 
 export default function WorkshopsPage() {
+  usePageTitle('Workshops');
   const { accessToken } = useAuth();
   const [data, setData] = useState({ upcoming: [], past_booked: [] });
   const [loading, setLoading] = useState(true);

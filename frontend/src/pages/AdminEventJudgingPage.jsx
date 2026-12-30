@@ -11,6 +11,7 @@ import {
 import { hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime } from '../lib/time.js';
 import { validateScoreInput } from '../lib/validation.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 function normalizeScoreValue(raw) {
@@ -33,6 +34,10 @@ export default function AdminEventJudgingPage() {
   const [savedScores, setSavedScores] = useState({});
   const [rowStatus, setRowStatus] = useState({});
   const [loading, setLoading] = useState(true);
+
+  usePageTitle(
+    eventData?.title ? `${eventData.title} Judging` : 'Event Judging'
+  );
   const [error, setError] = useState(null);
 
   const [notice, setNotice] = useState(null);

@@ -11,6 +11,7 @@ import {
   rejectAdminBooking,
 } from '../lib/api.js';
 import { formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 export default function AdminWorkshopBookingsPage() {
@@ -26,6 +27,10 @@ export default function AdminWorkshopBookingsPage() {
   const [confirmRejectId, setConfirmRejectId] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  usePageTitle(
+    workshop?.title ? `${workshop.title} Bookings` : 'Workshop Bookings'
+  );
 
   const load = useCallback(
     async (signal) => {

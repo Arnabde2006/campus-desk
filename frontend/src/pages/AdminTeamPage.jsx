@@ -8,6 +8,7 @@ import {
   updateCoordinatorPermissions,
 } from '../lib/api.js';
 import { PERMISSION_OPTIONS, hasBlindConflict } from '../lib/permissions.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 function togglePermission(list, key) {
@@ -28,6 +29,7 @@ function BlindConflictWarning() {
 }
 
 export default function AdminTeamPage() {
+  usePageTitle('Admin: Team');
   const { accessToken } = useAuth();
   const [coordinators, setCoordinators] = useState([]);
   const [drafts, setDrafts] = useState({});

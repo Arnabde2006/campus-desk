@@ -13,6 +13,7 @@ import {
 } from '../lib/api.js';
 import { downloadWorkshopIcs } from '../lib/calendar.js';
 import { formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 function getActionConfig(workshop) {
@@ -73,6 +74,8 @@ export default function WorkshopDetailPage() {
   const [acting, setActing] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [actionNotice, setActionNotice] = useState(null);
+
+  usePageTitle(workshop?.title || 'Workshop');
 
   const load = useCallback(
     async (signal) => {

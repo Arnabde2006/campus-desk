@@ -9,6 +9,7 @@ import {
 import { hasAnyPermission, hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime, isoToIstInput } from '../lib/time.js';
 import { validateEventForm } from '../lib/validation.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 const EMPTY_FORM = {
@@ -26,6 +27,7 @@ const PHASE_BADGE = {
 };
 
 export default function AdminEventsPage() {
+  usePageTitle('Admin: Events');
   const { accessToken, profile } = useAuth();
   const canManageEvents = hasPermission(profile, 'manage_events');
   const canJudgeOrPublish = hasAnyPermission(profile, [

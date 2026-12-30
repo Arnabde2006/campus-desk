@@ -10,6 +10,7 @@ import {
 import { hasPermission } from '../lib/permissions.js';
 import { formatIstDateTime, isoToIstInput } from '../lib/time.js';
 import { validateWorkshopForm } from '../lib/validation.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 const EMPTY_FORM = {
@@ -23,6 +24,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminWorkshopsPage() {
+  usePageTitle('Admin: Workshops');
   const { accessToken, profile } = useAuth();
   const canManageWorkshops = hasPermission(profile, 'manage_workshops');
   const canManageBookings = hasPermission(profile, 'manage_bookings');

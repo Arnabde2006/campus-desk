@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { createProfile, updateProfile } from '../lib/api.js';
 import { isDemoAccount } from '../lib/demoAccounts.js';
 import { validateProfileForm } from '../lib/validation.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 const EMPTY_FORM = {
   name: '',
@@ -214,6 +215,8 @@ export default function ProfilePage() {
   const [submitError, setSubmitError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  usePageTitle(user ? 'Profile' : 'Sign in required');
 
   useEffect(() => {
     if (profile) {

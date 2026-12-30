@@ -13,6 +13,7 @@ import {
 } from '../lib/api.js';
 import { formatIstDateTime } from '../lib/time.js';
 import { validateSubmissionFile } from '../lib/validation.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 const PHASE_BADGE = {
@@ -33,6 +34,8 @@ export default function EventDetailPage() {
 
   const [notice, setNotice] = useState(null);
   const [applying, setApplying] = useState(false);
+
+  usePageTitle(eventData?.title || 'Event');
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [caption, setCaption] = useState('');

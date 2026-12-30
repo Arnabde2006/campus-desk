@@ -1,4 +1,7 @@
+import usePageTitle from '../lib/usePageTitle.js';
+
 export default function PrivacyPage() {
+  usePageTitle('Privacy');
   return (
     <div className="stack">
       <section>

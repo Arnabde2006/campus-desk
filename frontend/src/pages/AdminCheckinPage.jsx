@@ -7,6 +7,7 @@ import {
   markBookingAttended,
 } from '../lib/api.js';
 import { getCheckinLoadErrorMessage } from '../lib/checkin.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 export default function AdminCheckinPage() {
@@ -19,6 +20,12 @@ export default function AdminCheckinPage() {
 
   const [marking, setMarking] = useState(false);
   const [actionNotice, setActionNotice] = useState(null);
+
+  usePageTitle(
+    record?.workshop?.title
+      ? `${record.workshop.title} Check-in`
+      : 'Attendance Check-in'
+  );
 
   const load = useCallback(
     async (signal) => {

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { listAdminEventApplicants } from '../lib/api.js';
 import { formatIstDateTime } from '../lib/time.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import '../styles/workshops.css';
 
 export default function AdminEventApplicantsPage() {
@@ -12,6 +13,10 @@ export default function AdminEventApplicantsPage() {
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  usePageTitle(
+    eventData?.title ? `${eventData.title} Applicants` : 'Event Applicants'
+  );
 
   const load = useCallback(
     async (signal) => {

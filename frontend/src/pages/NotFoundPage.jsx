@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import usePageTitle from '../lib/usePageTitle.js';
 
 export default function NotFoundPage() {
+  usePageTitle('Page not found');
   return (
     <section className="card">
       <div className="card-header">
